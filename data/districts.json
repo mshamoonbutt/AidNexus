@@ -1,0 +1,192 @@
+[
+ {
+  "name": "Lahore",
+  "lat": 31.52,
+  "lng": 74.36
+ },
+ {
+  "name": "Karachi",
+  "lat": 24.86,
+  "lng": 67.01
+ },
+ {
+  "name": "Islamabad",
+  "lat": 33.69,
+  "lng": 73.05
+ },
+ {
+  "name": "Multan",
+  "lat": 30.2,
+  "lng": 71.47
+ },
+ {
+  "name": "Faisalabad",
+  "lat": 31.42,
+  "lng": 73.08
+ },
+ {
+  "name": "Peshawar",
+  "lat": 34.01,
+  "lng": 71.58
+ },
+ {
+  "name": "Quetta",
+  "lat": 30.18,
+  "lng": 67.0
+ },
+ {
+  "name": "Sukkur",
+  "lat": 27.71,
+  "lng": 68.85
+ },
+ {
+  "name": "Hyderabad",
+  "lat": 25.39,
+  "lng": 68.37
+ },
+ {
+  "name": "Jhang",
+  "lat": 31.27,
+  "lng": 72.32
+ },
+ {
+  "name": "Sialkot",
+  "lat": 32.49,
+  "lng": 74.53
+ },
+ {
+  "name": "Gujranwala",
+  "lat": 32.16,
+  "lng": 74.19
+ },
+ {
+  "name": "Kasur",
+  "lat": 31.12,
+  "lng": 74.45
+ },
+ {
+  "name": "Bahawalpur",
+  "lat": 29.4,
+  "lng": 71.68
+ },
+ {
+  "name": "Muzaffargarh",
+  "lat": 30.07,
+  "lng": 71.19
+ },
+ {
+  "name": "Dera Ghazi Khan",
+  "lat": 30.05,
+  "lng": 70.63
+ },
+ {
+  "name": "Swat",
+  "lat": 34.77,
+  "lng": 72.36
+ },
+ {
+  "name": "Nowshera",
+  "lat": 34.02,
+  "lng": 71.98
+ },
+ {
+  "name": "Charsadda",
+  "lat": 34.15,
+  "lng": 71.74
+ },
+ {
+  "name": "Larkana",
+  "lat": 27.56,
+  "lng": 68.21
+ },
+ {
+  "name": "Dadu",
+  "lat": 26.73,
+  "lng": 67.78
+ },
+ {
+  "name": "Jacobabad",
+  "lat": 28.28,
+  "lng": 68.44
+ },
+ {
+  "name": "Rahim Yar Khan",
+  "lat": 28.42,
+  "lng": 70.3
+ },
+ {
+  "name": "Sargodha",
+  "lat": 32.08,
+  "lng": 72.67
+ },
+ {
+  "name": "Gujrat",
+  "lat": 32.57,
+  "lng": 74.08
+ },
+ {
+  "name": "Narowal",
+  "lat": 32.1,
+  "lng": 74.87
+ },
+ {
+  "name": "Sheikhupura",
+  "lat": 31.71,
+  "lng": 73.98
+ },
+ {
+  "name": "Okara",
+  "lat": 30.81,
+  "lng": 73.45
+ },
+ {
+  "name": "Bahawalnagar",
+  "lat": 29.99,
+  "lng": 73.25
+ },
+ {
+  "name": "Vehari",
+  "lat": 30.04,
+  "lng": 72.35
+ },
+ {
+  "name": "Rawalpindi",
+  "lat": 33.6,
+  "lng": 73.05
+ },
+ {
+  "name": "Hafizabad",
+  "lat": 32.07,
+  "lng": 73.69
+ },
+ {
+  "name": "Chiniot",
+  "lat": 31.72,
+  "lng": 72.98
+ },
+ {
+  "name": "Mandi Bahauddin",
+  "lat": 32.58,
+  "lng": 73.49
+ },
+ {
+  "name": "Rajanpur",
+  "lat": 29.1,
+  "lng": 70.33
+ },
+ {
+  "name": "Buner",
+  "lat": 34.39,
+  "lng": 72.61
+ },
+ {
+  "name": "Thatta",
+  "lat": 24.75,
+  "lng": 67.92
+ },
+ {
+  "name": "Badin",
+  "lat": 24.66,
+  "lng": 68.84
+ }
+]

@@ -1,0 +1,105 @@
+[
+ {
+  "name": "Chenab at Marala",
+  "country": "PK",
+  "lat": 32.67,
+  "lng": 74.46,
+  "districts": [
+   "Sialkot",
+   "Gujrat"
+  ]
+ },
+ {
+  "name": "Ravi at Shahdara",
+  "country": "PK",
+  "lat": 31.62,
+  "lng": 74.29,
+  "districts": [
+   "Lahore",
+   "Sheikhupura"
+  ]
+ },
+ {
+  "name": "Chenab at Trimmu",
+  "country": "PK",
+  "lat": 31.14,
+  "lng": 72.15,
+  "districts": [
+   "Jhang"
+  ]
+ },
+ {
+  "name": "Sutlej at Ganda Singh Wala",
+  "country": "PK",
+  "lat": 31.03,
+  "lng": 74.52,
+  "districts": [
+   "Kasur"
+  ]
+ },
+ {
+  "name": "Indus at Sukkur",
+  "country": "PK",
+  "lat": 27.68,
+  "lng": 68.85,
+  "districts": [
+   "Sukkur",
+   "Larkana"
+  ]
+ },
+ {
+  "name": "Kabul at Nowshera",
+  "country": "PK",
+  "lat": 34.01,
+  "lng": 72.0,
+  "districts": [
+   "Nowshera",
+   "Charsadda"
+  ]
+ },
+ {
+  "name": "Swat at Chakdara",
+  "country": "PK",
+  "lat": 34.65,
+  "lng": 72.03,
+  "districts": [
+   "Swat"
+  ]
+ },
+ {
+  "name": "Brahmaputra at Bahadurabad",
+  "country": "BD",
+  "lat": 25.18,
+  "lng": 89.67,
+  "districts": [
+   "Jamalpur"
+  ]
+ },
+ {
+  "name": "Niger at Lokoja",
+  "country": "NG",
+  "lat": 7.8,
+  "lng": 6.74,
+  "districts": [
+   "Kogi"
+  ]
+ },
+ {
+  "name": "Yangtze at Yichang",
+  "country": "CN",
+  "lat": 30.69,
+  "lng": 111.29,
+  "districts": [
+   "Yichang"
+  ]
+ },
+ {
+  "name": "Yellow River at Huayuankou",
+  "country": "CN",
+  "lat": 34.92,
+  "lng": 113.66,
+  "districts": [
+   "Zhengzhou"
+  ]
+ }
+]
