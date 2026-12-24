@@ -1,0 +1,15 @@
+# fly launch --copy-config --no-deploy   (pick a free app name), then:
+# fly volumes create data --size 1 && fly secrets set ADMIN_KEY=... GEMINI_API_KEY=... && fly deploy
+app = "aidnexus-api"
+primary_region = "bom"
+
+[mounts]
+  source = "data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"   # no cold start in front of judges
+  min_machines_running = 1
+# One machine only: the database is a SQLite file on this volume.
