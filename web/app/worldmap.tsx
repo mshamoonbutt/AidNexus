@@ -1,0 +1,116 @@
+"use client";
+import "leaflet/dist/leaflet.css";
+import type * as Leaflet from "leaflet";
+import { useEffect, useRef, useState } from "react";
+import { AREA, Area, KIND, Need, Org, STATUS, api } from "./lib";
+
+export type Live = { name: string; type: string; alert: string; lat: number; lng: number; radius_km: number };
+export type RiverPoint = { name: string; lat: number; lng: number; level: string; peak_m3s: number; year_max_m3s: number };
+export const RISK: Record<string, string> = { high: "#dc2626", watch: "#f59e0b", none: "#94a3b8" };
+const WORLD: [number, number, number] = [25, 60, 3];
+
+/** One map for every page. `approx` draws needs as soft area circles (public, rounded coordinates). */
+export default function WorldMap({ needs, orgs, areas, risk, view, approx, onSelect, onLive, className = "" }: {
+  needs?: Need[]; orgs?: Org[]; areas?: Area[]; risk?: RiverPoint[]; view?: [number, number, number]; approx?: boolean;
+  onSelect?: (id: number) => void; onLive?: (live: Live[]) => void; className?: string;
+}) {
+  const el = useRef<HTMLDivElement>(null);
+  const map = useRef<{ L: typeof Leaflet; map: Leaflet.Map; layers: Record<string, Leaflet.LayerGroup> }>(null);
+  const [ready, setReady] = useState(false);
+  const select = useRef(onSelect);
+  select.current = onSelect;
+  const live = useRef(onLive);
+  live.current = onLive;
+
+  useEffect(() => {
+    let dead = false;
+    import("leaflet").then(async (mod) => {
+      const L = mod.default ?? mod;
+      if (dead || !el.current) return;
+      const m = L.map(el.current, { worldCopyJump: true }).setView([WORLD[0], WORLD[1]], WORLD[2]);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors" }).addTo(m);
+      const layers = Object.fromEntries(["zones", "areas", "orgs", "risk", "needs"].map((k) => [k, L.layerGroup().addTo(m)]));
+      map.current = { L, map: m, layers };
+      setReady(true);
+      const zones = await api("/api/zones").catch(() => null);
+      if (!zones || dead) return;
+      L.geoJSON(zones.declared, {
+        style: (f) => ({ color: f?.properties.type === "conflict" ? "#b91c1c" : "#0ea5e9", weight: 1, fillOpacity: 0.12 }),
+        onEachFeature: (f, layer) => layer.bindTooltip(`${f.properties.name}: declared ${f.properties.type} zone (illustrative)`),
+      }).addTo(layers.zones);
+      for (const e of zones.live as Live[]) {
+        L.circle([e.lat, e.lng], { radius: e.radius_km * 1000, color: e.alert === "Red" ? "#b91c1c" : "#ea580c", weight: 1, dashArray: "4", fillOpacity: 0.08 })
+          .bindTooltip(`${e.name}: live ${e.alert.toLowerCase()} alert (GDACS)`).addTo(layers.zones);
+      }
+      live.current?.(zones.live);
+    });
+    return () => { dead = true; map.current?.map.remove(); map.current = null; };
+  }, []);
+
+  useEffect(() => {
+    if (view) map.current?.map.setView([view[0], view[1]], view[2]);
+  }, [view, ready]);
+
+  useEffect(() => {
+    if (!map.current) return;
+    const { L, layers } = map.current;
+    layers.needs.clearLayers();
+    for (const n of needs ?? []) {
+      if (n.lat == null || n.lng == null) continue;
+      const color = STATUS[n.status]?.color;
+      const tip = `#${n.id} ${n.summary_en ?? "processing…"}`;
+      const mark = approx
+        // spread requests that share a rounded position so each stays visible
+        ? L.circleMarker([n.lat + (((n.id * 37) % 9) - 4) * 0.012, n.lng + (((n.id * 53) % 9) - 4) * 0.012], { radius: 10, color, weight: 1, fillColor: color, fillOpacity: 0.4 }).bindTooltip(`${tip} (approximate area)`)
+        : L.circleMarker([n.lat, n.lng], { radius: 6 + n.urgency, color: "#fff", weight: 2, fillColor: color, fillOpacity: 0.95 }).bindTooltip(tip);
+      mark.on("click", () => select.current?.(n.id)).addTo(layers.needs);
+    }
+  }, [needs, approx, ready]);
+
+  useEffect(() => {
+    if (!map.current) return;
+    const { L, layers } = map.current;
+    layers.orgs.clearLayers();
+    for (const o of orgs ?? []) {
+      L.circleMarker([o.lat, o.lng], { radius: 4, color: "#111827", weight: 1, fillColor: o.type === "citizen" ? "#a855f7" : "#fff", fillOpacity: 1 })
+        .bindTooltip(`${o.name}: ${o.resources.map((r) => `${r.capacity - r.capacity_used}/${r.capacity} ${KIND[r.kind]?.toLowerCase()}`).join(", ")}`).addTo(layers.orgs);
+    }
+  }, [orgs, ready]);
+
+  useEffect(() => {
+    if (!map.current) return;
+    const { L, layers } = map.current;
+    layers.areas.clearLayers();
+    for (const a of areas ?? []) {
+      L.circle([a.lat, a.lng], { radius: 15000, color: "#7c3aed", weight: a.confirmed ? 2 : 1, dashArray: a.confirmed ? undefined : "6 4", fillColor: "#7c3aed", fillOpacity: a.confirmed ? 0.18 : 0.08 })
+        .bindTooltip(`${a.place}: ${AREA[a.kind]?.toLowerCase()} (${a.confirmed ? "confirmed by staff" : `marked by ${a.reports}, not confirmed`})`).addTo(layers.areas);
+    }
+  }, [areas, ready]);
+
+  useEffect(() => {
+    if (!map.current) return;
+    const { L, layers } = map.current;
+    layers.risk.clearLayers();
+    for (const p of risk ?? []) {
+      L.circle([p.lat, p.lng], { radius: p.level === "none" ? 8000 : 30000, color: RISK[p.level], weight: 1, fillOpacity: p.level === "none" ? 0.3 : 0.25 })
+        .bindTooltip(`${p.name}: ${p.level} (peak ${p.peak_m3s.toLocaleString()} m³/s, past-year max ${p.year_max_m3s.toLocaleString()})`).addTo(layers.risk);
+    }
+  }, [risk, ready]);
+
+  return <div ref={el} className={`z-0 overflow-hidden rounded-3xl border border-orange-100 ${className}`} aria-label="Map of requests, organisations and alerts" />;
+}
+
+export function Legend({ river }: { river?: boolean }) {
+  return (
+    <ul className="space-y-1 text-xs text-gray-600">
+      {["verified", "assigned", "delivered", "flagged"].map((k) => (
+        <li key={k}><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: STATUS[k].color }} />{STATUS[k].label}</li>
+      ))}
+      <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-gray-900 bg-white" />Organisation <span className="mx-1.5 inline-block h-2.5 w-2.5 rounded-full bg-purple-500" />Citizen offer</li>
+      <li><span className="mr-1.5 inline-block h-2.5 w-3.5 rounded-sm bg-sky-200" />Declared flood zone <span className="mx-1.5 inline-block h-2.5 w-3.5 rounded-sm bg-red-200" />Conflict zone (illustrative)</li>
+      <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-dashed border-orange-600" />Live disaster alert (GDACS)</li>
+      <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-dashed border-violet-600 bg-violet-100" />Area marked by people (solid once staff confirm)</li>
+      {river && <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: RISK.high }} />River forecast: high <span className="mx-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: RISK.watch }} />watch</li>}
+    </ul>
+  );
+}

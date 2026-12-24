@@ -1,0 +1,114 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { api } from "../lib";
+import { PageHead, Recorder, Tracker, Where } from "../parts";
+
+export default function Help() {
+  const [mine, setMine] = useState<string[]>([]);
+  const [note, setNote] = useState("");
+  const voice = useRef<Blob>(undefined);
+  const [who, setWho] = useState("self");
+  const [queued, setQueued] = useState(0);
+  const remember = (track: string) => setMine((m) => {
+    const next = [track, ...m].slice(0, 5);
+    localStorage.setItem("myRequests", JSON.stringify(next));
+    return next;
+  });
+  // Requests written with no connection wait on this phone and send themselves when it returns.
+  // ponytail: text and location only; a recorded voice note is not kept offline (needs IndexedDB).
+  const flush = useRef(async () => {
+    const waiting: Record<string, string>[] = JSON.parse(localStorage.getItem("outbox") ?? "[]");
+    while (waiting.length) {
+      const body = new FormData();
+      for (const [k, v] of Object.entries(waiting[0])) body.append(k, v);
+      try {
+        remember((await api("/api/needs", { method: "POST", body })).track);
+      } catch (err) {
+        if (err instanceof TypeError) break; // still offline: keep it and try again later
+      }
+      waiting.shift();
+      localStorage.setItem("outbox", JSON.stringify(waiting));
+    }
+    setQueued(waiting.length);
+  });
+  useEffect(() => {
+    setMine(JSON.parse(localStorage.getItem("myRequests") ?? "[]"));
+    const go = () => flush.current();
+    go();
+    window.addEventListener("online", go);
+    return () => window.removeEventListener("online", go);
+  }, []);
+  async function send(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const body = new FormData(form);
+    if (voice.current) body.append("files", voice.current, "voice-note");
+    setNote("Sending…");
+    try {
+      remember((await api("/api/needs", { method: "POST", body })).track);
+      setNote("Got it. Follow your request below.");
+      form.reset();
+    } catch (err) {
+      if (!(err instanceof TypeError)) return setNote((err as Error).message);
+      const fields: Record<string, string> = {};
+      body.forEach((v, k) => { if (typeof v === "string" && v) fields[k] = v; });
+      if (!fields.text) return setNote("No connection. Type a few words so we can save your request and send it when the connection returns.");
+      const waiting = [...JSON.parse(localStorage.getItem("outbox") ?? "[]"), fields];
+      localStorage.setItem("outbox", JSON.stringify(waiting));
+      setQueued(waiting.length);
+      setNote("No connection right now. Saved on this phone; it will send itself when the connection returns.");
+      form.reset();
+    }
+  }
+  const WHO = [["self", "For myself"], ["onsite", "For people I am with or near"], ["relative", "For family far away"]];
+  return (
+    <main className="mx-auto w-full max-w-5xl px-4 py-6">
+      <PageHead title="Tell us what you need" sub="Speak or type in your own language. We check it, find the nearest helper, and show you each step." />
+      <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+        <form onSubmit={send} className="card space-y-3">
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-bold">Who needs help?</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {WHO.map(([k, label]) => (
+                <label key={k} className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-bold transition ${who === k ? "border-brand bg-brand text-white" : "border-orange-200 bg-white text-gray-700"}`}>
+                  <input type="radio" name="reporter" value={k} checked={who === k} onChange={() => setWho(k)} className="sr-only" />{label}
+                </label>
+              ))}
+            </div>
+            {who !== "self" && <p className="mt-1.5 text-xs text-gray-600">They may have no phone or signal. Tell us where they are and what you know; a team will confirm on arrival.</p>}
+          </fieldset>
+          <Recorder onChange={(b) => { voice.current = b; }} />
+          <textarea name="text" rows={3} placeholder="…or type it here, in any language" aria-label="What you need" className="field" />
+          <label className="block text-xs font-semibold text-gray-600">
+            📷 Add a photo if you can (damage, prescription, bill)
+            <input name="files" type="file" multiple accept="image/*,audio/*"
+              className="mt-1 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-orange-100 file:px-4 file:py-2 file:font-semibold file:text-gray-800" />
+          </label>
+          <Where />
+          <button className="btn w-full !py-3.5 !text-base">Ask for help</button>
+          {note && <p role="status" className="rounded-2xl bg-orange-50 px-4 py-2 text-center text-sm font-semibold">{note}</p>}
+          {queued > 0 && <p className="rounded-2xl bg-amber-100 px-4 py-2 text-center text-sm font-semibold text-amber-900">{queued} request{queued > 1 ? "s" : ""} saved on this phone, waiting for a connection.</p>}
+          <p className="text-center text-xs text-gray-500">🔒 Your name, number and exact location are never shown publicly.</p>
+        </form>
+        <div className="space-y-4">
+          <section className="card space-y-3 !border-emerald-200">
+            <h2 className="text-lg font-extrabold">Your requests</h2>
+            {mine.length === 0 && <p className="text-sm text-gray-500">Nothing yet. After you ask, you can follow your request here.</p>}
+            {mine.map((code) => <Tracker key={code} code={code} />)}
+            {mine.length > 0 && <p className="text-xs text-gray-500">🔒 Only this device can see these.</p>}
+          </section>
+          <section className="card">
+            <h2 className="text-lg font-extrabold">What happens next</h2>
+            <ol className="mt-2 space-y-2 text-sm text-gray-700">
+              <li><b>1.</b> We understand your message and may ask where you are.</li>
+              <li><b>2.</b> We check it. Some requests are looked at by a person.</li>
+              <li><b>3.</b> The nearest team that can help is sent to you.</li>
+              <li><b>4.</b> You see here when help is on the way and when it is done.</li>
+            </ol>
+          </section>
+          <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900">If your life is in danger right now, also call your local emergency number.</p>
+        </div>
+      </div>
+    </main>
+  );
+}

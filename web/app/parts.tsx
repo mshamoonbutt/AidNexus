@@ -1,0 +1,230 @@
+"use client";
+import { useRef, useState } from "react";
+import { API, CATEGORY, Need, STATUS, ago, api, useApi } from "./lib";
+
+export function PageHead({ title, sub, children }: { title: string; sub: string; children?: React.ReactNode }) {
+  return (
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
+        <p className="mt-1 max-w-2xl text-gray-600">{sub}</p>
+      </div>
+      {children}
+    </header>
+  );
+}
+
+/** Shown on staff pages when the key is missing or wrong. */
+export function KeyGate({ error }: { error?: string }) {
+  const [key, setKey] = useState("");
+  if (error !== "admin key required") return error ? <p className="card !border-red-200 text-sm text-red-800">We can&apos;t reach the server: {error}</p> : null;
+  return (
+    <form className="card mx-auto max-w-md text-center" onSubmit={(e) => { e.preventDefault(); localStorage.setItem("staffKey", key); location.reload(); }}>
+      <p aria-hidden className="text-4xl">🔑</p>
+      <h2 className="mt-1 text-lg font-extrabold">Staff sign-in</h2>
+      <p className="text-sm text-gray-600">This page is for authorised teams. Enter the staff key to continue.</p>
+      <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Staff key" aria-label="Staff key" className="field mt-3" />
+      <button className="btn mt-3 w-full">Continue</button>
+      <p className="mt-2 text-xs text-gray-500">Demo: one shared key. A real deployment would use personal accounts.</p>
+    </form>
+  );
+}
+
+export function Where() {
+  const [pos, setPos] = useState<{ lat: string; lng: string }>();
+  const [msg, setMsg] = useState("");
+  const locate = () =>
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setPos({ lat: p.coords.latitude.toFixed(5), lng: p.coords.longitude.toFixed(5) }); setMsg(""); },
+      () => setMsg("We couldn't read your location. Just type your town instead."));
+  return (
+    <div>
+      <div className="flex gap-2">
+        {pos ? (
+          <p className="flex-1 rounded-2xl bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800">
+            📍 Got your location <button type="button" onClick={() => setPos(undefined)} className="ml-1 font-normal underline">change</button>
+          </p>
+        ) : (
+          <input name="place" placeholder="Your town or area" aria-label="Where you are" className="field" />
+        )}
+        <button type="button" onClick={locate} className="btn-soft shrink-0">📍 Find me</button>
+      </div>
+      {pos && <><input type="hidden" name="lat" value={pos.lat} /><input type="hidden" name="lng" value={pos.lng} /></>}
+      {msg && <p className="mt-1 text-xs text-amber-700">{msg}</p>}
+    </div>
+  );
+}
+
+/** Records a voice note in the browser, so asking for help is as easy as talking. */
+export function Recorder({ onChange }: { onChange: (b: Blob | undefined) => void }) {
+  const [state, setState] = useState<"idle" | "recording" | "done">("idle");
+  const [msg, setMsg] = useState("");
+  const rec = useRef<MediaRecorder>(null);
+  async function start() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks: Blob[] = [];
+      const r = new MediaRecorder(stream);
+      r.ondataavailable = (e) => chunks.push(e.data);
+      r.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        onChange(new Blob(chunks, { type: r.mimeType.split(";")[0] }));
+        setState("done");
+      };
+      r.start();
+      rec.current = r;
+      setState("recording");
+      setMsg("");
+    } catch {
+      setMsg("The microphone isn't available here. You can type instead.");
+    }
+  }
+  const recording = state === "recording";
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-3xl bg-orange-50 p-6 text-center">
+      <button type="button" onClick={recording ? () => rec.current?.stop() : start}
+        aria-label={recording ? "Stop recording" : "Record a voice note"}
+        className={`grid h-24 w-24 place-items-center rounded-full text-4xl text-white transition active:scale-95 ${recording ? "recording bg-red-600" : "bg-brand hover:bg-brand-dark"}`}>
+        <span aria-hidden>{recording ? "⏹" : "🎙️"}</span>
+      </button>
+      <p className="font-bold" role="status">
+        {recording ? "Listening… tap to stop" : state === "done" ? "Voice note ready" : "Tap and tell us what you need"}
+      </p>
+      {state === "done" ? (
+        <button type="button" onClick={() => { onChange(undefined); setState("idle"); }} className="text-xs text-gray-600 underline">Remove and record again</button>
+      ) : (
+        <p className="text-xs text-gray-600">Speak in any language. You don&apos;t need to write anything.</p>
+      )}
+      {msg && <p className="text-xs text-amber-700">{msg}</p>}
+    </div>
+  );
+}
+
+type Track = { id: number; status: string; waiting: string | null; message: string; summary: string | null; area: string | null };
+const STEPS = [["📨", "Received"], ["🔎", "Checked"], ["🚚", "Help coming"], ["✅", "Delivered"]];
+const STEP: Record<string, number> = { draft: 0, new: 0, flagged: 0, verified: 1, assigned: 2, delivered: 3 };
+
+/** The person's own view of their request, reached by a private code kept in this browser. */
+export function Tracker({ code }: { code: string }) {
+  const { data: t, reload } = useApi<Track>(`/api/track/${code}`);
+  const [err, setErr] = useState("");
+  if (!t) return null;
+  async function addLocation(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    try {
+      await api(`/api/track/${code}/location`, { method: "POST", body: new FormData(e.currentTarget) });
+      setErr("");
+      reload();
+    } catch (x) {
+      setErr((x as Error).message);
+    }
+  }
+  const at = STEP[t.status] ?? 0;
+  return (
+    <div className="rounded-2xl bg-orange-50 p-4">
+      {t.summary && <p className="text-sm font-semibold">{t.summary}</p>}
+      <p className="text-xs text-gray-500">Request #{t.id}{t.area && ` · ${t.area}`}</p>
+      <ol className="mt-3 flex items-start" aria-label="Progress">
+        {STEPS.map(([emoji, label], i) => {
+          const done = t.status !== "rejected" && i <= at;
+          return (
+            <li key={label} className="flex flex-1 flex-col items-center gap-1 text-center">
+              <div className="flex w-full items-center">
+                <span className={`h-1 flex-1 rounded ${i === 0 ? "invisible" : done ? "bg-emerald-400" : "bg-orange-200"}`} />
+                <span aria-hidden className={`grid h-9 w-9 place-items-center rounded-full text-base ${done ? "bg-emerald-100 ring-2 ring-emerald-400" : "bg-white opacity-50"}`}>{emoji}</span>
+                <span className={`h-1 flex-1 rounded ${i === STEPS.length - 1 ? "invisible" : i < at ? "bg-emerald-400" : "bg-orange-200"}`} />
+              </div>
+              <span className={`text-[11px] font-semibold ${done ? "text-gray-800" : "text-gray-400"}`}>{label}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p role="status" dir="auto" className={`mt-3 whitespace-pre-line rounded-xl px-3 py-2 text-sm font-semibold ${t.waiting ? "bg-amber-100 text-amber-900" : "bg-white text-gray-800"}`}>{t.message}</p>
+      {t.waiting === "location" && (
+        <form onSubmit={addLocation} className="mt-2 space-y-2">
+          <Where />
+          <button className="btn w-full">Send my location</button>
+        </form>
+      )}
+      {err && <p className="mt-1 text-xs text-red-700">{err}</p>}
+    </div>
+  );
+}
+
+export function NeedCard({ n, reload }: { n: Need; reload: () => void }) {
+  const s = STATUS[n.status] ?? STATUS.new;
+  const cat = CATEGORY[n.category ?? "other"] ?? CATEGORY.other;
+  const [err, setErr] = useState("");
+  const funding = n.amount && n.status === "verified";
+  async function pledge(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    try {
+      await api(`/api/needs/${n.id}/pledge`, { method: "POST", body: new FormData(e.currentTarget) });
+      reload();
+    } catch (x) {
+      setErr((x as Error).message);
+    }
+  }
+  return (
+    <article className="card flex gap-4">
+      <div aria-hidden className="hidden h-14 w-14 shrink-0 place-items-center rounded-2xl bg-orange-50 text-3xl sm:grid">{cat.emoji}</div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`chip ${s.soft}`}><span aria-hidden>{s.emoji}</span> {s.label}</span>
+          <span className="chip bg-orange-50 text-gray-700">{cat.label}</span>
+          {n.urgency >= 4 && <span className="chip bg-rose-50 text-rose-700">Urgent</span>}
+          {(n.hard_to_reach || n.verification?.hard_to_reach) && <span className="chip bg-violet-50 text-violet-800">Hard to reach</span>}
+          {(n.demo || n.scenario) && <span className="chip bg-gray-100 text-gray-500">Demo data</span>}
+          <span className="ml-auto text-xs text-gray-400">#{n.id}</span>
+        </div>
+        <p className="mt-2 text-[17px] leading-snug font-bold">{n.summary_en}</p>
+        <p className="mt-1 text-sm text-gray-500">📍 {n.district} · 👥 {n.people_count} · {ago(n.created_at)}</p>
+        {!!n.checks?.length && (
+          <p className="mt-2 flex flex-wrap gap-1.5">
+            {n.checks.map((c) => (
+              <span key={c.name} className={`chip !font-semibold ${c.pass ? "bg-emerald-50 text-emerald-800" : "bg-gray-100 text-gray-600"}`}>
+                {c.pass ? "✓" : "–"} {c.name.replaceAll("_", " ")}
+              </span>
+            ))}
+          </p>
+        )}
+        {n.org_name && (
+          <p className="mt-3 rounded-2xl bg-sky-50 px-3 py-2 text-sm">
+            🤝 <b>{n.org_name}</b> {n.status === "delivered" ? "delivered this." : "is on the way."}
+          </p>
+        )}
+        {n.amount != null && (
+          <div className="mt-3">
+            <div className="h-3 rounded-full bg-orange-100">
+              <div className="h-3 rounded-full bg-emerald-400 transition-all" style={{ width: `${Math.min(100, (100 * n.pledged) / n.amount)}%` }} />
+            </div>
+            <p className="mt-1 text-xs font-semibold text-gray-600">{n.currency} {n.pledged.toLocaleString()} of {n.currency} {n.amount.toLocaleString()} pledged</p>
+          </div>
+        )}
+        {funding && (
+          <form onSubmit={pledge} className="mt-2 flex flex-wrap items-center gap-2">
+            <input name="donor_name" placeholder="Your name" aria-label="Your name" className="field max-w-40" />
+            <input name="amount" type="number" min={1} step="any" required defaultValue={n.amount! - n.pledged} aria-label={`Amount in ${n.currency}`} className="field max-w-32" />
+            <button className="btn">Pledge</button>
+            <span className="w-full text-xs text-gray-500">Demo: no money moves. In real use it is paid to the pharmacy, never to the person.</span>
+          </form>
+        )}
+        {err && <p className="mt-1 text-xs text-red-700">{err}</p>}
+        {n.proof_id && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`${API}/api/media/${n.proof_id}`} alt="Proof of delivery" className="mt-3 max-h-56 rounded-2xl border border-orange-100" />
+        )}
+      </div>
+    </article>
+  );
+}
+
+export function Empty({ emoji, title, sub }: { emoji: string; title: string; sub: string }) {
+  return (
+    <div className="card text-center">
+      <p aria-hidden className="text-5xl">{emoji}</p>
+      <p className="mt-2 font-bold">{title}</p>
+      <p className="text-sm text-gray-500">{sub}</p>
+    </div>
+  );
+}
