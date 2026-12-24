@@ -67,7 +67,7 @@ export default function Portal() {
         <>
           <label className="block text-sm">
             Signed in as{" "}
-            <select value={org.id} onChange={(e) => setId(Number(e.target.value))} className="field !w-auto">
+            <select data-keep value={org.id} onChange={(e) => setId(Number(e.target.value))} className="field !w-auto">
               {list.map((o) => <option key={o.id} value={o.id}>{o.name} ({o.city})</option>)}
             </select>
             <span className="ml-2 text-xs text-gray-500">Demo sign-in: pick any organisation.</span>

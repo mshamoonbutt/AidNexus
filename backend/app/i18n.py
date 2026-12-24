@@ -3,12 +3,15 @@ re-translated by the model on the fly and can be corrected by hand.
 
     uv run --env-file .env python -m app.i18n      # translate wording that is new; keeps every existing entry
 
-The result is data/translations.json: {language: {english: translation}}. Edit it freely: a line
+Give it a JSON list of further phrases as an argument to save those too (for example request
+summaries shown in a demo). The result is data/translations.json: {language: {english: translation}}. Edit it freely: a line
 that is already there is never overwritten. Text that changes (request summaries, place names) is
 still translated when it appears, see /api/translate.
 """
 import json
+import os
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,26 +52,28 @@ def run():
     from concurrent.futures import ThreadPoolExecutor
     from threading import Lock
     from .engine import understand
-    out, words, lock = saved(), wording(), Lock()
+    extra = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")) if len(sys.argv) > 1 else []
+    out, words, lock = saved(), list(dict.fromkeys(extra + wording())), Lock()
 
     def one(job):
         lang, part = job
-        for wait in (20, 40, 0):  # the key allows a limited number of calls a minute
+        for wait in (15, 30, 60, 60, 60, 0):  # models are often overloaded for a while
             try:
                 new = understand.translate(lang, part)
                 with lock:
-                    out[lang].update(new)
-                    FILE.write_text(json.dumps(out, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+                    now = saved()  # read again: a person may have corrected lines meanwhile, and theirs win
+                    now[lang] = out[lang] = {**new, **now.get(lang, {})}
+                    FILE.write_text(json.dumps(now, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
                 return
             except Exception as e:
                 print(lang, re.findall(r"quotaId': '([^']+)", str(e)) or str(e)[:80], flush=True)
                 time.sleep(wait)
 
     jobs = []
-    for lang in LANGS:
+    for lang in os.environ.get("ONLY", ",".join(LANGS)).split(","):
         todo = [w for w in words if w not in out.setdefault(lang, {})]
-        jobs += [(lang, todo[i:i + 25]) for i in range(0, len(todo), 25)]
-    with ThreadPoolExecutor(8) as pool:
+        jobs += [(lang, todo[i:i + 30]) for i in range(0, len(todo), 30)]
+    with ThreadPoolExecutor(3) as pool:
         list(pool.map(one, jobs))
     for lang in LANGS:
         print(lang, sum(w in out[lang] for w in words), "of", len(words), flush=True)

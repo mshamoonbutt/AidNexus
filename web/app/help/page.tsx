@@ -88,7 +88,7 @@ export default function Help() {
           <Where key={who} live={who !== "relative"} />
           <button className="btn w-full !py-3.5 !text-base">Send report</button>
           {note && <p role="status" className="rounded-2xl bg-orange-50 px-4 py-2 text-center text-sm font-semibold">{note}</p>}
-          {queued > 0 && <p className="rounded-2xl bg-amber-100 px-4 py-2 text-center text-sm font-semibold text-amber-900">{queued} request{queued > 1 ? "s" : ""} saved on this phone, waiting for a connection.</p>}
+          {queued > 0 && <p className="rounded-2xl bg-amber-100 px-4 py-2 text-center text-sm font-semibold text-amber-900">{queued} {queued > 1 ? "requests" : "request"} saved on this phone, waiting for a connection.</p>}
           <p className="text-center text-xs text-gray-500">Your name, number and exact location are never shown publicly.</p>
         </form>
         <div className="space-y-4">

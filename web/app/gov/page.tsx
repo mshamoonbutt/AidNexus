@@ -106,7 +106,7 @@ export default function Government() {
                 <li key={a.id}>
                   <button onClick={() => setView([a.lat, a.lng, 9])} className="text-left hover:underline"><b>{a.place}</b>: {AREA[a.kind]?.toLowerCase()}</button>
                   {a.note && <span className="block text-xs text-gray-600">“{a.note}”</span>}
-                  <span className="block text-xs text-gray-500">{a.reporter} · {a.reports} mark{a.reports > 1 ? "s" : ""} nearby · {ago(a.created_at)}{a.demo && " · demo data"}</span>
+                  <span className="block text-xs text-gray-500">{a.reporter} · {a.reports} {a.reports > 1 ? "marks" : "mark"} nearby · {ago(a.created_at)}{a.demo && " · demo data"}</span>
                   <button onClick={() => confirm(a)} className={`mt-1 ${a.confirmed ? "btn-soft" : "btn !bg-violet-700"} !px-3 !py-1 !text-xs`}>{a.confirmed ? "Confirmed ✓ (undo)" : "Confirm"}</button>
                 </li>
               ))}

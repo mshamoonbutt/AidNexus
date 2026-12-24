@@ -8,7 +8,17 @@ const LANGS = [["English", "English"], ["Urdu", "اردو"], ["Punjabi (Shahmukh
 const RTL = /urdu|shahmukhi|sindhi|pashto|balochi|arabic|persian|farsi|dari|hebrew|kashmiri|uyghur/i;
 // React marks each element once it has taken it over. Changing server-sent text before that is an error.
 const ready = (el: Element | null) => !!el && Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
-const SKIP = "script,style,textarea,select,[lang]:not(html),[data-keep],.leaflet-container";
+const SKIP = "script,style,textarea,[lang]:not(html),[data-keep],.leaflet-container";
+
+/** 7 h ago and 9 h ago are one phrase, {1} h ago: translated once, then the numbers go back in.
+ *  The slots are numbered because another language may put them in another order. */
+const NUM = /\d[\d,.]*\d|\d/g;
+const template = (s: string) => { let i = 0; return s.replace(NUM, () => `{${++i}}`); };
+const fill = (t: string, src: string) => {
+  const nums = src.match(NUM) ?? [];
+  const whole = nums.every((_, i) => t.split(`{${i + 1}}`).length === 2); // each number exactly once
+  return whole ? t.replace(/\{(\d+)\}/g, (_, i) => nums[i - 1] ?? "") : undefined; // else keep the original
+};
 
 /** Shows the whole app in the chosen language. It reads the text that is on screen, asks the
  *  server (which asks the model once per string and remembers the answer), and swaps it in place,
@@ -29,8 +39,10 @@ export default function Translate() {
     const ours = new Set<string>(); // text we wrote, so it is not sent back for translation
     let timer: ReturnType<typeof setTimeout>, tries = 0;
     const later = (ms: number) => { clearTimeout(timer); timer = setTimeout(run, ms); };
+    let retryAt = 0;
+    const find = (src: string) => known.get(src) ?? (known.has(template(src)) ? fill(known.get(template(src))!, src) : undefined);
     const swap = (spots: { src: string; set: (v: string) => void }[]) => spots.forEach((s) => {
-      const v = known.get(s.src);
+      const v = find(s.src);
       if (v && v !== s.src) { ours.add(v.trim()); s.set(v); }
     });
     async function run() {
@@ -39,7 +51,7 @@ export default function Translate() {
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         const full = n.nodeValue ?? "", src = full.trim(), node = n;
-        if (!/\p{L}{2}/u.test(src) || /^[A-Z]{2,5}$/.test(src) || ours.has(src) || node.parentElement?.closest(SKIP)) continue;
+        if (!/\p{L}{2}/u.test(src) || /^([A-Z]{2,5}|[\d:]+ [AP]M)$/.test(src) || ours.has(src) || node.parentElement?.closest(SKIP)) continue;
         if (!ready(node.parentElement)) { early = true; continue; }
         spots.push({ src, set: (v) => { node.nodeValue = full.replace(src, v); } });
       }
@@ -49,16 +61,18 @@ export default function Translate() {
       });
       if (early && tries++ < 50) return later(100); // React works in slices: wait for the whole page
       swap(spots); // saved wording first, at once; only what is left waits for the model
-      const todo = [...new Set(spots.map((s) => s.src).filter((s) => !known.has(s)))];
-      if (todo.length) {
-        setBusy(true);
-        try {
-          const out: string[] = await api("/api/translate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, texts: todo }) });
-          todo.forEach((s, i) => known.set(s, out[i]));
-        } catch { /* server unreachable: the page stays in English */ }
-        setBusy(false);
-      }
-      if (todo.length) swap(spots.filter((s) => todo.includes(s.src)));
+      const left = spots.filter((s) => find(s.src) === undefined && !known.has(template(s.src)));
+      if (!left.length || Date.now() < retryAt) return;
+      const todo = [...new Set(left.map((s) => template(s.src)))].slice(0, 400);
+      retryAt = Date.now() + 20_000; // whatever fails is asked for again, not left in English for good
+      setBusy(true);
+      try {
+        const out: (string | null)[] = await api("/api/translate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, texts: todo }) });
+        todo.forEach((s, i) => { if (out[i]) known.set(s, out[i]); });
+        if (!out.includes(null)) retryAt = 0;
+      } catch { /* server unreachable: the page stays in English until the next try */ }
+      setBusy(false);
+      later(retryAt ? 20_500 : 0);
     }
     const watch = new MutationObserver(() => later(100));
     watch.observe(document.body, { childList: true, subtree: true, characterData: true });

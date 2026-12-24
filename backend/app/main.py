@@ -2,6 +2,7 @@ import json
 import os
 import secrets
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
@@ -180,23 +181,26 @@ def translations(lang: str):
 @app.post("/api/translate")
 def translate(body: TranslateIn):
     """Screen text in any language, by the model, remembered so each string is translated once.
-    A string that cannot be translated comes back unchanged: the page stays usable in English.
+    A string that cannot be translated comes back as null: the page keeps the English and asks again.
     ponytail: public and not rate limited; put it behind a limit before a real deployment."""
     with db() as c:
         known = dict(c.execute("SELECT src, dst FROM translations WHERE lang=?", (body.lang,)).fetchall())
     known.update(i18n.saved().get(body.lang, {}))  # fixed wording, saved and hand-checked, wins
     todo = [t for t in dict.fromkeys(body.texts) if t not in known]
-    for i in range(0, len(todo), 60):  # small batches keep the count reliable
-        part = todo[i:i + 60]
+    parts = [todo[i:i + 25] for i in range(0, len(todo), 25)]
+
+    def one(part):
         try:
-            new = understand_mod.translate(body.lang, part)
+            return understand_mod.translate(body.lang, part)
         except Exception:
-            continue
-        known.update(new)
-        with db() as c:
-            c.executemany("INSERT OR REPLACE INTO translations VALUES (?,?,?)",
-                          [(body.lang, s, d) for s, d in new.items()])
-    return [known.get(t, t) for t in body.texts]
+            return {}
+    with ThreadPoolExecutor(4) as pool:
+        for new in pool.map(one, parts):
+            known.update(new)
+            with db() as c:
+                c.executemany("INSERT OR REPLACE INTO translations VALUES (?,?,?)",
+                              [(body.lang, s, d) for s, d in new.items()])
+    return [known.get(t) for t in body.texts]
 
 
 @app.get("/api/media/{media_id}")
