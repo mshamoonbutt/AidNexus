@@ -16,7 +16,7 @@ from twilio.twiml.messaging_response import MessagingResponse
 
 from . import forecast, scenario, store, whatsapp
 from .db import db, init
-from .engine import geo, pipeline
+from .engine import geo, pipeline, understand as understand_mod
 
 
 @asynccontextmanager
@@ -76,6 +76,9 @@ LEFT JOIN assignments a ON a.id = (SELECT MAX(id) FROM assignments WHERE need_id
 LEFT JOIN orgs o ON o.id = a.org_id
 WHERE n.status != 'draft' ORDER BY n.id DESC LIMIT 500"""
 
+REPORTERS = {"self": "", "onsite": "Reported by someone with or near the people affected",
+             "relative": "Reported by a relative who is somewhere else"}
+
 PUBLIC = ("id", "created_at", "category", "summary_en", "district", "urgency", "people_count",
           "amount", "currency", "pledged", "status", "org_name", "reason", "proof_id")
 
@@ -96,7 +99,11 @@ def public_needs():
         if r["status"] in ("new", "flagged", "rejected"):
             continue  # unverified requests are never published
         v = r["verification"] or {}
-        out.append({**{k: r[k] for k in PUBLIC}, "score": v.get("score"),
+        out.append({**{k: r[k] for k in PUBLIC}, "score": v.get("score"), "demo": bool(r["scenario"]),
+                    "hard_to_reach": bool(v.get("hard_to_reach")),
+                    # about 11 km: enough for a public map, not enough to find a household
+                    "area_lat": None if r["lat"] is None else round(r["lat"], 1),
+                    "area_lng": None if r["lng"] is None else round(r["lng"], 1),
                     "checks": [{"name": ch["name"], "pass": ch["pass"]} for ch in v.get("checks", [])]})
     return out
 
@@ -136,8 +143,25 @@ def missions(org_id: int):
     with db() as c:
         return [dict(r) for r in c.execute(
             "SELECT a.id, a.status, a.reason, a.units, a.created_at, n.id AS need_id, n.summary_en, "
-            "n.category, n.urgency, n.people_count, n.lat, n.lng, n.district FROM assignments a "
+            "n.category, n.urgency, n.people_count, n.lat, n.lng, n.district, "
+            "json_extract(n.verification, '$.helper_brief') AS brief FROM assignments a "
             "JOIN needs n ON n.id=a.need_id WHERE a.org_id=? ORDER BY a.id DESC", (org_id,))]
+
+
+@app.get("/api/brief", dependencies=[Depends(staff)])
+def brief():
+    """AI situation summary of open requests for the authority map. It informs; staff decide."""
+    rows = [r for r in needs_rows() if r["status"] not in ("delivered", "rejected")][:60]
+    if not rows:
+        return {"headline": "No open requests.", "priorities": []}
+    try:
+        return understand_mod.situation([
+            f"#{r['id']} | {r['status']} | {r['category']} | urgency {r['urgency']} | "
+            f"{r['people_count']} people | {r['district']} | {r['summary_en']}"
+            + (" | HARD TO REACH: " + r["verification"]["hard_to_reach"]
+               if (r["verification"] or {}).get("hard_to_reach") else "") for r in rows]).model_dump()
+    except Exception as e:
+        raise HTTPException(503, f"summary unavailable: {str(e)[:120]}")
 
 
 @app.get("/api/media/{media_id}")
@@ -183,15 +207,21 @@ def health():
 @app.post("/api/needs")
 async def create_need(background: BackgroundTasks, lat: float | None = Form(None),
                       lng: float | None = Form(None), place: str = Form(""), text: str = Form(""),
-                      files: list[UploadFile] = []):
-    """Location is a pin (lat, lng) or a place name; with neither, it is taken from what was said."""
+                      reporter: str = Form("self"), files: list[UploadFile] = []):
+    """Location is a pin (lat, lng) or a place name; with neither, it is taken from what was said.
+    reporter: self, onsite (someone with or near the people) or relative (someone far away),
+    so a person with no phone or signal can still be reported."""
+    if reporter not in REPORTERS:
+        raise HTTPException(400, "unknown reporter")
     if (lat is None) != (lng is None) or (lat is not None and not (-90 <= lat <= 90 and -180 <= lng <= 180)):
         raise HTTPException(400, "bad coordinates")
     saved = await read_uploads(files)
     if not text.strip() and not saved:
         raise HTTPException(400, "send a message, a voice note or a photo")
     if lat is None and place.strip():
-        text = f"{text.strip()} (I am in {place.strip()[:120]})"
+        text = f"{text.strip()} ({'I am' if reporter == 'self' else 'They are'} in {place.strip()[:120]})"
+    if reporter != "self":
+        text = f"[{REPORTERS[reporter]}] {text.strip()}"
     with db() as c:
         track = secrets.token_urlsafe(9)  # private link for the person to follow their request
         need_id = c.execute(
@@ -199,8 +229,94 @@ async def create_need(background: BackgroundTasks, lat: float | None = Form(None
             "VALUES (?, 'web', ?, ?, ?, 'draft', ?)",
             (time.time(), text.strip()[:4000], lat, lng, track)).lastrowid
         store.attach(c, need_id, saved)
+        if reporter != "self":
+            pipeline.event(c, need_id, "person", "reported_by", REPORTERS[reporter])
     background.add_task(pipeline.process, need_id)
     return {"id": need_id, "track": track}
+
+
+# ---- areas with no signal ----------------------------------------------------------------
+
+AREA_KINDS = ("cut_off", "flooded", "damaged", "other")
+NEAR_KM = 15  # reports this close together count as the same place
+
+
+@app.post("/api/areas")
+def mark_area(kind: str = Form(), reporter: str = Form("onsite"), note: str = Form(""),
+              lat: float | None = Form(None), lng: float | None = Form(None), place: str = Form("")):
+    """Anyone can mark an area as affected: a team passing through, a neighbour, a relative far
+    away. Unconfirmed until staff confirm it; several independent marks raise its weight.
+    ponytail: open endpoint with no rate limit; add one (and a login for teams) before a pilot."""
+    if kind not in AREA_KINDS or reporter not in ("onsite", "relative", "organisation"):
+        raise HTTPException(400, "unknown kind or reporter")
+    if lat is None or lng is None:
+        spot = geo.locate(place) if place.strip() else None
+        if spot is None:
+            raise HTTPException(400, "share a location or type a place we can find")
+        lat, lng = spot
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        raise HTTPException(400, "bad coordinates")
+    with db() as c:
+        rid = c.execute(
+            "INSERT INTO area_reports (created_at, lat, lng, place, kind, note, reporter) VALUES (?,?,?,?,?,?,?)",
+            (time.time(), round(lat, 3), round(lng, 3), geo.district(lat, lng), kind, note.strip()[:300],
+             reporter)).lastrowid
+    return {"id": rid}
+
+
+def area_rows():
+    with db() as c:
+        rows = [dict(r) for r in c.execute("SELECT * FROM area_reports ORDER BY id DESC LIMIT 300")]
+        pins = c.execute("SELECT lat, lng FROM needs WHERE lat IS NOT NULL AND status NOT IN "
+                         "('draft','rejected')").fetchall()
+    for r in rows:
+        r["reports"] = sum(geo.km(r["lat"], r["lng"], o["lat"], o["lng"]) <= NEAR_KM for o in rows)
+        r["requests_nearby"] = sum(geo.km(r["lat"], r["lng"], p["lat"], p["lng"]) <= NEAR_KM for p in pins)
+        r["demo"] = bool(r.pop("scenario"))
+    return rows
+
+
+@app.get("/api/areas")
+def areas():
+    """Community-marked areas. Public: a mark is about a place, not a person."""
+    return area_rows()
+
+
+@app.post("/api/areas/{area_id}/confirm", dependencies=[Depends(staff)])
+def confirm_area(area_id: int, confirmed: bool = Form(True)):
+    with db() as c:
+        c.execute("UPDATE area_reports SET confirmed=? WHERE id=?", (int(confirmed), area_id))
+    return {"ok": True}
+
+
+@app.get("/api/silent", dependencies=[Depends(staff)])
+def silent():
+    """Silence is a signal: places where a crisis is known or reported but nobody has asked
+    for help. They may be cut off, so they are listed for a scout team instead of being ignored."""
+    with db() as c:
+        pins = c.execute("SELECT lat, lng FROM needs WHERE lat IS NOT NULL AND status NOT IN "
+                         "('draft','rejected')").fetchall()
+    out = []
+    for f in geo.load("zones.geojson")["features"]:
+        ring = f["geometry"]["coordinates"][0]
+        if not any(geo.in_ring(p["lat"], p["lng"], ring) for p in pins):
+            lat = sum(pt[1] for pt in ring[:-1]) / (len(ring) - 1)
+            lng = sum(pt[0] for pt in ring[:-1]) / (len(ring) - 1)
+            out.append({"name": f["properties"]["name"], "lat": lat, "lng": lng,
+                        "why": f"declared {f['properties']['type']} zone, no requests received"})
+    for e in geo.live_events():
+        if not any(geo.km(e["lat"], e["lng"], p["lat"], p["lng"]) <= e["radius_km"] for p in pins):
+            out.append({"name": e["name"], "lat": e["lat"], "lng": e["lng"],
+                        "why": f"live {e['alert'].lower()} alert, no requests received"})
+    seen = []
+    for a in area_rows():
+        if a["requests_nearby"] or any(geo.km(a["lat"], a["lng"], s["lat"], s["lng"]) <= NEAR_KM for s in seen):
+            continue
+        seen.append(a)
+        out.append({"name": a["place"], "lat": a["lat"], "lng": a["lng"],
+                    "why": f"marked {a['kind'].replace('_', ' ')} by {a['reports']} "
+                           f"{'person' if a['reports'] == 1 else 'people'}, no requests received"})
+    return out
 
 
 def tracked(c, track):
@@ -223,6 +339,11 @@ def track_need(track: str):
     if status in ("draft", "new"):
         if n["lat"] is None and n["summary_en"]:
             waiting, message = "location", "We need to know where you are. Share your location or type your town."
+            with db() as c:  # the same question in the person's own language, written by the model
+                asked = c.execute("SELECT detail FROM events WHERE need_id=? AND type='needs_location' "
+                                  "ORDER BY id DESC LIMIT 1", (n["id"],)).fetchone()
+            if asked and asked["detail"] and not asked["detail"].startswith("Where are you"):
+                message = f"{asked['detail']}\n{message}"
         else:
             message = "We received your request and are checking it."
     elif status == "flagged":
@@ -315,10 +436,13 @@ def add_resource(kind: str = Form(), capacity: int = Form(gt=0, le=10_000), name
 
 
 @app.patch("/api/orgs/{org_id}", dependencies=[Depends(staff)])
-def set_org_phone(org_id: int, phone: str = Form()):
-    """Attach a WhatsApp number to an org so it receives missions (used to set up the demo)."""
+def update_org(org_id: int, phone: str | None = Form(None), verified: bool | None = Form(None)):
+    """Staff: attach a messaging number to an org, or mark a citizen offer as checked."""
     with db() as c:
-        c.execute("UPDATE orgs SET phone=? WHERE id=?", (phone, org_id))
+        if phone is not None:
+            c.execute("UPDATE orgs SET phone=? WHERE id=?", (phone, org_id))
+        if verified is not None:
+            c.execute("UPDATE orgs SET verified=? WHERE id=?", (int(verified), org_id))
     return {"ok": True}
 
 

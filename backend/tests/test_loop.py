@@ -130,6 +130,7 @@ def test_public_feed_has_no_personal_data_and_staff_routes_need_the_key(api):
     api.need(flood(), IN_FLOOD, seed=6)
     post = api.get("/api/public/needs").json()[0]
     assert not {"phone", "lat", "lng", "original_text", "verification"} & set(post)
+    assert post["area_lat"] == round(post["area_lat"], 1)  # the public map gets ~11 km, never the pin
     assert post["district"] == "Lahore"
     assert api.get("/api/needs").status_code == 401
     assert api.post("/api/needs/1/review", data={"approve": "true"}).status_code == 401
@@ -246,3 +247,50 @@ def test_person_can_follow_their_request_and_add_a_missing_location(api, monkeyp
     assert t["status"] == "assigned" and "Alkhidmat Foundation" in t["message"]
     assert api.get("/api/track/not-a-code").status_code == 404
     assert "track" not in api.staff()[r["id"]]  # the private code is not shown to staff or the feed
+
+
+def test_ai_refuses_a_proof_photo_that_does_not_show_the_delivery(api, monkeypatch):
+    seen = {"ok": False}
+    monkeypatch.setattr(understand, "check_proof", lambda *_: understand.ProofCheck(
+        shows_delivery=seen["ok"], note="A selfie."))
+    nid = api.need(flood(helper_brief="Bring life jackets."), IN_FLOOD)
+    n = api.staff()[nid]
+    assert n["verification"]["helper_brief"] == "Bring life jackets."
+    r = api.post(f"/api/assignments/{n['assignment_id']}/done", headers=KEY, files={"proof": photo(5)})
+    assert "does not look like the delivery" in r.json()["message"]
+    assert api.staff()[nid]["status"] == "assigned"  # mission stays open
+    seen["ok"] = True
+    api.post(f"/api/assignments/{n['assignment_id']}/done", headers=KEY, files={"proof": photo(6)})
+    assert api.staff()[nid]["status"] == "delivered"
+
+
+def test_people_with_no_signal_can_be_reported_by_others_and_silent_areas_are_listed(api):
+    quiet = lambda: {s["name"]: s["why"] for s in api.get("/api/silent", headers=KEY).json()}
+    assert "no requests received" in quiet()["Ravi near Lahore"]  # a declared zone nobody has called from
+    nid = api.post("/api/needs", data={**IN_FLOOD, "text": "my parents are stuck", "reporter": "relative"}).json()["id"]
+    events = api.get(f"/api/needs/{nid}/events", headers=KEY).json()
+    assert any(e["type"] == "reported_by" and "relative" in e["detail"] for e in events)
+    assert "Ravi near Lahore" not in quiet()
+    # two people mark the same village as cut off; it is listed once, with both counted
+    far = {"lat": 28.40, "lng": 70.30, "kind": "cut_off"}
+    api.post("/api/areas", data={**far, "reporter": "onsite", "note": "road washed away"})
+    api.post("/api/areas", data={**far, "reporter": "relative"})
+    marks = api.get("/api/areas").json()
+    assert len(marks) == 2 and marks[0]["reports"] == 2 and not marks[0]["confirmed"]
+    assert sum("marked cut off by 2 people" in w for w in quiet().values()) == 1
+    assert api.post(f"/api/areas/{marks[0]['id']}/confirm").status_code == 401
+    assert api.post("/api/areas", data={**far, "kind": "nonsense"}).status_code == 400
+
+
+def test_hard_to_reach_need_only_goes_to_an_organisation_with_a_boat(api):
+    food = lambda **kw: Understanding(language="ur", original_text="...", category="food", urgency=4,
+                                      summary_en="Village needs food", people_count=10,
+                                      photo_matches_claim=True, **kw)
+    a, b = api.need(food(), LAHORE, seed=11), api.need(food(access="boat"), LAHORE, seed=12)
+    plain, cut = api.staff()[a], api.staff()[b]
+    assert plain["org_name"] != cut["org_name"] and "boat" in cut["reason"] and "boat" not in plain["reason"]
+    assert cut["verification"]["hard_to_reach"] == "the request says roads are blocked"
+    api.post("/api/areas", data={**LAHORE, "kind": "cut_off", "reporter": "onsite"})  # a neighbour marks it
+    c = api.need(food(), LAHORE, seed=13)
+    marked = api.staff()[c]
+    assert "marked cut off or flooded by 1 person" in marked["reason"]

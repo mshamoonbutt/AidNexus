@@ -210,6 +210,41 @@
      ]
     ]
    }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Lahore city (demo)",
+    "type": "flood",
+    "source": "illustrative, hand-drawn for the demo"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       74.15,
+       31.3
+      ],
+      [
+       74.5,
+       31.3
+      ],
+      [
+       74.5,
+       31.55
+      ],
+      [
+       74.15,
+       31.55
+      ],
+      [
+       74.15,
+       31.3
+      ]
+     ]
+    ]
+   }
   }
  ]
 }

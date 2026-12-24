@@ -5,6 +5,18 @@ KIND = {"rescue": "boat", "shelter": "shelter", "food": "food_packs",
         "medical": "medical_team", "transport": "vehicle"}
 MAX_KM = 300  # help further away than this is not "assigned"; the need shows as unserved
 REUSABLE = {"boat", "vehicle", "medical_team", "pharmacy"}  # freed again when the job is done
+NEAR_KM = 15  # a cut-off or flooded mark this close applies to the need
+
+
+def hard_to_reach(need, access, marks) -> str | None:
+    """Why a road vehicle may not get to this need, or None. access is what the model read in the
+    request; marks are area reports (lat, lng, kind). The rule decides, not the model."""
+    n = sum(m["kind"] in ("cut_off", "flooded") and km(need["lat"], need["lng"], m["lat"], m["lng"]) <= NEAR_KM
+            for m in marks)
+    if n:
+        return f"area marked cut off or flooded by {n} {'person' if n == 1 else 'people'}"
+    # ponytail: no air resource kind yet, so "air" is treated like "boat"; add one with the authority
+    return "the request says roads are blocked" if access in ("boat", "air") else None
 
 
 def requirement(need) -> tuple[str | None, int]:

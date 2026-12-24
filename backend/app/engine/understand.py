@@ -30,8 +30,17 @@ Fill the schema.
   currency as a 3-letter ISO code (PKR, USD, ILS, CNY...). Otherwise both null.
 - place_name: the town, village or area the person says they are in, with the country if you
   can tell, e.g. "Khan Yunis, Gaza". Null if they do not say.
+- access: how helpers can physically reach these people, only from what the request says or
+  shows: road (normal roads work), boat (water has cut the roads), air (neither road nor boat
+  can get there), unknown (nothing said).
 - help_coming: the sentence "Help is on the way." translated into the person's own language
   and script.
+- ask_location: the question "Where are you? Share your location or tell us your town."
+  translated into the person's own language and script.
+- reviewer_note: one or two sentences for a human reviewer: what makes this request believable
+  or doubtful, and anything unclear or missing. Do not recommend approving or rejecting.
+- helper_brief: one or two sentences for the team that will go: what to bring and what to
+  expect (e.g. children or elderly mentioned, water depth, medicines named). Only from the input.
 - photo_matches_claim: true if the photos plausibly show what the request describes, false if
   they clearly do not, null if there are no photos. Explain briefly in photo_note.
 - If a prescription and/or bill is shown: list prescription_items (medicine names), bill_items
@@ -55,7 +64,11 @@ class Understanding(BaseModel):
     amount: float | None = None
     currency: str | None = None
     place_name: str | None = None
+    access: Literal["road", "boat", "air", "unknown"] = "unknown"
     help_coming: str = "Help is on the way."
+    ask_location: str = "Where are you? Share your location or tell us your town."
+    reviewer_note: str | None = None
+    helper_brief: str | None = None
     photo_matches_claim: bool | None = None
     photo_note: str | None = None
     prescription_items: list[str] = []
@@ -64,8 +77,18 @@ class Understanding(BaseModel):
     bill_matches_prescription: bool | None = None
 
 
-def understand(text: str, media: list[tuple[str, str]]) -> Understanding:
-    """media: (path, mime) pairs. Raises on a missing key, a model error or invalid output."""
+class ProofCheck(BaseModel):
+    shows_delivery: bool
+    note: str
+
+
+class Situation(BaseModel):
+    headline: str
+    priorities: list[str]
+
+
+def _ask(schema, prompt: str, media: list[tuple[str, str]] = ()):
+    """One JSON-schema model call. Raises on a missing key, a model error or invalid output."""
     from google import genai
     from google.genai import types
 
@@ -76,11 +99,42 @@ def understand(text: str, media: list[tuple[str, str]]) -> Understanding:
     for model in MODELS:
         try:
             resp = client.models.generate_content(
-                model=model.strip(),
-                contents=[*parts, PROMPT + "\n\nText from the person: " + (text or "(none)")],
+                model=model.strip(), contents=[*parts, prompt],
                 config=types.GenerateContentConfig(
-                    response_mime_type="application/json", response_schema=Understanding))
-            return Understanding.model_validate_json(resp.text)
+                    response_mime_type="application/json", response_schema=schema))
+            return schema.model_validate_json(resp.text)
         except Exception as e:  # try the next model
             error = e
     raise error
+
+
+def understand(text: str, media: list[tuple[str, str]]) -> Understanding:
+    """media: (path, mime) pairs."""
+    return _ask(Understanding, PROMPT + "\n\nText from the person: " + (text or "(none)"), media)
+
+
+def check_proof(summary: str, category: str, proof: tuple[str, str]) -> ProofCheck | None:
+    """Does the photo plausibly show this help being delivered? None when it could not be checked
+    (no key or the model is down): a model outage must not block a real delivery."""
+    if not os.environ.get("GEMINI_API_KEY"):
+        return None
+    try:
+        return _ask(ProofCheck, (
+            "A relief team says it completed this mission and sent the attached photo as proof of "
+            f"delivery.\nMission ({category}): {summary}\n"
+            "shows_delivery: true if the photo plausibly shows this kind of help being given or "
+            "its result (people, supplies, a vehicle or boat, a shelter, medicines, a receipt). "
+            "false if it clearly does not, e.g. a selfie with nothing else, a screenshot, a blank "
+            "or unrelated picture. note: one short sentence saying what the photo shows."), [proof])
+    except Exception:
+        return None
+
+
+def situation(lines: list[str]) -> Situation:
+    """A short briefing for the authority map. Describes and ranks attention; assigns nothing."""
+    return _ask(Situation, (
+        "You brief a disaster and welfare coordination desk. Below are the open requests "
+        "(id, status, category, urgency 1-5, people, area, summary, and a note when the place is hard to reach). Write headline: two plain "
+        "sentences on the overall picture. priorities: up to four short lines on where staff "
+        "attention is most needed and why, citing request ids. Use only what is listed. Do not "
+        "assign organisations or tell staff to approve or reject anything.\n\n" + "\n".join(lines)))

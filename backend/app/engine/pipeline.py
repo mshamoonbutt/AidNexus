@@ -39,9 +39,8 @@ def _process(need_id, understand_fn):
             with db() as c:
                 c.execute("UPDATE needs SET summary_en=?, language=?, category=?, urgency=? WHERE id=?",
                           (u.summary_en, u.language, u.category, u.urgency, need_id))
-                event(c, need_id, "engine", "needs_location", u.place_name or "no place mentioned")
-            notify(need["phone"], "Where are you? Share your location, or send the name of your "
-                                  "town or village.", need["channel"])
+                event(c, need_id, "engine", "needs_location", u.ask_location)
+            notify(need["phone"], u.ask_location, need["channel"])
             return
         need["lat"], need["lng"] = spot
     with db() as c:
@@ -53,6 +52,11 @@ def _process(need_id, understand_fn):
              geo.district(need["lat"], need["lng"]), need_id))
         event(c, need_id, "ai", "understood", u.model_dump_json(exclude={"original_text"}))
         v = verify.run(c, need, u)
+        v["reviewer_note"], v["helper_brief"] = u.reviewer_note, u.helper_brief  # AI advice, shown to staff
+        v["hard_to_reach"] = allocate.hard_to_reach(need, u.access, c.execute(
+            "SELECT lat, lng, kind FROM area_reports").fetchall())
+        if v["hard_to_reach"]:
+            event(c, need_id, "engine", "hard_to_reach", v["hard_to_reach"])
         c.execute("UPDATE needs SET verification=? WHERE id=?", (json.dumps(v), need_id))
         if v["needs_review"]:
             set_status(c, need_id, "flagged", "engine", v["needs_review"])
@@ -78,11 +82,20 @@ def try_allocate(need_id):
             "JOIN orgs o ON o.id = r.org_id WHERE r.kind=? AND r.active=1 AND r.id NOT IN "
             "(SELECT resource_id FROM assignments WHERE need_id=? AND status='declined')",
             (kind, need_id))]
+        blocked = (need["verification"] or {}).get("hard_to_reach") if kind not in ("boat", "pharmacy") else None
+        if blocked:  # only organisations that can cross water are considered
+            boats = {b["org_id"] for b in c.execute(
+                "SELECT org_id FROM resources WHERE kind='boat' AND active=1 AND capacity > capacity_used")}
+            resources = [r for r in resources if r["org_id"] in boats]
         picked = allocate.pick(need, resources, units)
         if picked is None:
             return event(c, need_id, "engine", "unserved",
-                         f"no {kind} with room for {units} within {allocate.MAX_KM} km")
+                         f"no {kind} with room for {units} within {allocate.MAX_KM} km" + (
+                             f" at an organisation with a boat ({blocked}). Needs the authority: "
+                             "air drop or stock placed nearby." if blocked else ""))
         r, cost, reason = picked
+        if blocked:
+            reason += f". Hard to reach ({blocked}): only organisations with a free boat were considered"
         c.execute(
             "INSERT INTO assignments (need_id, resource_id, org_id, units, cost, reason, status, "
             "created_at) VALUES (?,?,?,?,?,?, 'offered', ?)",
@@ -96,6 +109,7 @@ def try_allocate(need_id):
     notify(r["org_phone"],
            f"AidNexus mission #{need_id}: {need['summary_en']} ({need['people_count']} people, "
            f"urgency {need['urgency']}/5)\nhttps://maps.google.com/?q={need['lat']},{need['lng']}\n"
+           + (f"Hard to reach: {blocked}. Go by boat.\n" if blocked else "") +
            "Reply OK to accept, NO to decline, DONE with a photo when delivered.")
     notify(need["phone"], f"{local}\nHelp is on the way: {r['org_name']}. Reference #{need_id}.".strip(),
            need["channel"])
@@ -108,6 +122,12 @@ def open_assignment(c, org_id):
 
 def org_action(assignment_id, action, proof=None) -> str:
     """action: accept | decline | done. proof: (path, mime) required for done. Returns a message."""
+    seen = None
+    if action == "done" and proof is not None:  # model call outside the transaction
+        with db() as c:
+            n = c.execute("SELECT n.summary_en, n.category FROM assignments a JOIN needs n "
+                          "ON n.id=a.need_id WHERE a.id=?", (assignment_id,)).fetchone()
+        seen = n and understand_mod.check_proof(n["summary_en"], n["category"], proof)
     with db() as c:
         a = c.execute("SELECT a.*, r.kind FROM assignments a JOIN resources r ON r.id=a.resource_id "
                       "WHERE a.id=?", (assignment_id,)).fetchone()
@@ -126,6 +146,12 @@ def org_action(assignment_id, action, proof=None) -> str:
         elif action == "done":
             if proof is None:
                 return "Send DONE together with a photo as proof of delivery."
+            if seen is not None and not seen.shows_delivery:
+                # ponytail: no staff override for a wrongly refused photo; add one if it happens in use
+                event(c, nid, "ai", "proof_refused", seen.note[:300])
+                return f"This photo does not look like the delivery ({seen.note}) Send a clearer one."
+            if seen is not None:
+                event(c, nid, "ai", "proof_checked", seen.note[:300])
             c.execute("INSERT INTO media (need_id, path, kind, mime, phash) VALUES (?,?,'proof',?,?)",
                       (nid, proof[0], proof[1], verify.dhash(proof[0])))
             dup = verify.duplicate_of(c, nid, "proof")
@@ -152,7 +178,7 @@ def pledge(need_id, donor_name, amount) -> bool:
             return False
         c.execute("INSERT INTO pledges (need_id, donor_name, amount, mock, created_at) "
                   "VALUES (?,?,?,1,?)", (need_id, donor_name, amount, time.time()))
-        event(c, need_id, "donor", "pledged", f"Rs {amount} (mock, payable to the vendor)")
+        event(c, need_id, "donor", "pledged", f"{need['currency'] or ''} {amount:g} (mock, payable to the vendor)".strip())
     try_allocate(need_id)
     return True
 
