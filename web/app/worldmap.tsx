@@ -10,8 +10,8 @@ export const RISK: Record<string, string> = { high: "#dc2626", watch: "#f59e0b",
 const WORLD: [number, number, number] = [25, 60, 3];
 
 /** One map for every page. `approx` draws needs as soft area circles (public, rounded coordinates). */
-export default function WorldMap({ needs, orgs, areas, risk, view, approx, onSelect, onLive, className = "" }: {
-  needs?: Need[]; orgs?: Org[]; areas?: Area[]; risk?: RiverPoint[]; view?: [number, number, number]; approx?: boolean;
+export default function WorldMap({ needs, orgs, areas, risk, view, me, approx, onSelect, onLive, className = "" }: {
+  needs?: Need[]; orgs?: Org[]; areas?: Area[]; risk?: RiverPoint[]; view?: [number, number, number]; me?: { lat: number; lng: number; acc: number }; approx?: boolean;
   onSelect?: (id: number) => void; onLive?: (live: Live[]) => void; className?: string;
 }) {
   const el = useRef<HTMLDivElement>(null);
@@ -19,6 +19,7 @@ export default function WorldMap({ needs, orgs, areas, risk, view, approx, onSel
   const [ready, setReady] = useState(false);
   const select = useRef(onSelect);
   select.current = onSelect;
+  const follow = useRef(true); // keep the person in view until they move the map themselves
   const live = useRef(onLive);
   live.current = onLive;
 
@@ -29,7 +30,8 @@ export default function WorldMap({ needs, orgs, areas, risk, view, approx, onSel
       if (dead || !el.current) return;
       const m = L.map(el.current, { worldCopyJump: true }).setView([WORLD[0], WORLD[1]], WORLD[2]);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors" }).addTo(m);
-      const layers = Object.fromEntries(["zones", "areas", "orgs", "risk", "needs"].map((k) => [k, L.layerGroup().addTo(m)]));
+      m.on("dragstart", () => { follow.current = false; });
+      const layers = Object.fromEntries(["zones", "areas", "orgs", "risk", "needs", "me"].map((k) => [k, L.layerGroup().addTo(m)]));
       map.current = { L, map: m, layers };
       setReady(true);
       const zones = await api("/api/zones").catch(() => null);
@@ -48,8 +50,23 @@ export default function WorldMap({ needs, orgs, areas, risk, view, approx, onSel
   }, []);
 
   useEffect(() => {
-    if (view) map.current?.map.setView([view[0], view[1]], view[2]);
-  }, [view, ready]);
+    if (!view || !map.current) return;
+    follow.current = view[0] === me?.lat && view[1] === me?.lng; // "Go to me" follows again, any other place does not
+    map.current.map.setView([view[0], view[1]], view[2]);
+  }, [view, ready]); // not on `me`: moving must not undo the person's own choice of view
+
+  const seen = useRef(false);
+  useEffect(() => {
+    if (!map.current) return;
+    const { L, map: m, layers } = map.current;
+    layers.me.clearLayers();
+    if (!me) { seen.current = false; follow.current = true; return; }
+    L.circle([me.lat, me.lng], { radius: me.acc, color: "#2563eb", weight: 1, fillOpacity: 0.1, interactive: false }).addTo(layers.me);
+    L.circleMarker([me.lat, me.lng], { radius: 8, color: "#fff", weight: 3, fillColor: "#2563eb", fillOpacity: 1 })
+      .bindTooltip(`You are here (within ${me.acc} m)`).addTo(layers.me);
+    if (follow.current) m.setView([me.lat, me.lng], seen.current ? m.getZoom() : 11);
+    seen.current = true;
+  }, [me, ready]);
 
   useEffect(() => {
     if (!map.current) return;
@@ -103,6 +120,7 @@ export default function WorldMap({ needs, orgs, areas, risk, view, approx, onSel
 export function Legend({ river }: { river?: boolean }) {
   return (
     <ul className="space-y-1 text-xs text-gray-600">
+      <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-blue-600 ring-2 ring-blue-200" />You are here</li>
       {["verified", "assigned", "delivered", "flagged"].map((k) => (
         <li key={k}><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: STATUS[k].color }} />{STATUS[k].label}</li>
       ))}

@@ -29,23 +29,26 @@ export function KeyGate({ error }: { error?: string }) {
   );
 }
 
-/** Where the person is. With `live` it follows the device's position from the moment the form
- *  opens (not for a relative reporting from far away: their own position would be wrong). */
-export function Where({ live = false }: { live?: boolean }) {
-  const [pos, setPos] = useState<{ lat: string; lng: string; acc: number }>();
-  const [on, setOn] = useState(live);
+export type Pos = { lat: number; lng: number; acc: number };
+
+/** The device's position, kept up to date while `on`. It stays in the browser until a form is sent. */
+export function useLive(start: boolean) {
+  const [pos, setPos] = useState<Pos>();
+  const [on, setOn] = useState(start);
   const [msg, setMsg] = useState("");
   useEffect(() => {
     if (!on) return setPos(undefined);
-    const stop = (why: string) => { setOn(false); setMsg(why + " Type your town instead."); };
+    const stop = (why: string) => { setOn(false); setMsg(why); };
     if (!window.isSecureContext) return stop("Location only works on a secure (https) address or on localhost.");
     if (!navigator.geolocation) return stop("This device can't share a location.");
-    let id = 0;
+    let id = 0, found = false;
     // Laptops have no GPS: if the precise request fails, ask once more for a rough fix (wifi based).
     const watch = (precise: boolean) => {
       id = navigator.geolocation.watchPosition(
-        (p) => { setPos({ lat: p.coords.latitude.toFixed(5), lng: p.coords.longitude.toFixed(5), acc: Math.round(p.coords.accuracy) }); setMsg(""); },
+        (p) => { found = true; setPos({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }); setMsg(""); },
         (e) => {
+          // a dropped signal after a good fix is normal: keep the last position, the watch goes on
+          if (found && e.code !== e.PERMISSION_DENIED) return;
           navigator.geolocation.clearWatch(id);
           if (e.code === e.PERMISSION_DENIED) return stop("Location is blocked for this site. Allow it from the lock icon in the address bar, then press Use my location.");
           if (precise) return watch(false);
@@ -56,23 +59,36 @@ export function Where({ live = false }: { live?: boolean }) {
     watch(true);
     return () => navigator.geolocation.clearWatch(id);
   }, [on]);
+  return { pos, on, setOn, msg };
+}
+
+/** Where the person is. With `live` it follows the device's position from the moment the form
+ *  opens (not for a relative reporting from far away: their own position would be wrong).
+ *  `shared` uses a position the page already follows, so a map and its form always agree. */
+export function Where({ live = false, shared }: { live?: boolean; shared?: ReturnType<typeof useLive> }) {
+  const own = useLive(live && !shared);
+  const [typed, setTyped] = useState(false);
+  const loc = shared ?? own;
+  const on = loc.on && !typed;
+  const pos = on ? loc.pos : undefined;
+  const use = (yes: boolean) => { setTyped(!yes); if (yes || !shared) loc.setOn(yes); };
   return (
     <div>
       <div className="flex gap-2">
         {on ? (
           <p role="status" className="flex-1 rounded-2xl bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800">
             {pos ? <>Live location on <span className="font-normal">(within {pos.acc} m)</span></> : "Finding you…"}
-            <button type="button" onClick={() => setOn(false)} className="ml-2 font-normal underline">type a place instead</button>
+            <button type="button" onClick={() => use(false)} className="ml-2 font-normal underline">type a place instead</button>
           </p>
         ) : (
           <>
             <input name="place" placeholder="Town or area" aria-label="Where" className="field" />
-            <button type="button" onClick={() => setOn(true)} className="btn-soft shrink-0">Use my location</button>
+            <button type="button" onClick={() => use(true)} className="btn-soft shrink-0">Use my location</button>
           </>
         )}
       </div>
-      {pos && <><input type="hidden" name="lat" value={pos.lat} /><input type="hidden" name="lng" value={pos.lng} /></>}
-      {msg && <p className="mt-1 text-xs text-amber-700">{msg}</p>}
+      {pos && <><input type="hidden" name="lat" value={pos.lat.toFixed(5)} /><input type="hidden" name="lng" value={pos.lng.toFixed(5)} /></>}
+      {loc.msg && !on && <p className="mt-1 text-xs text-amber-700">{loc.msg} <span>Type your town instead.</span></p>}
     </div>
   );
 }

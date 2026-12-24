@@ -1,13 +1,15 @@
 "use client";
 import { useMemo, useState } from "react";
 import { AREA, Area, CATEGORY, Need, Org, STATUS, ago, api, useApi } from "../lib";
-import { PageHead, Where } from "../parts";
+import { PageHead, Where, useLive } from "../parts";
 import WorldMap, { Legend, Live } from "../worldmap";
 
 export default function PublicMap() {
   const { data: needs } = useApi<Need[]>("/api/public/needs", 5000);
   const { data: orgs } = useApi<Org[]>("/api/orgs", 15000);
   const { data: areas, reload: reloadAreas } = useApi<Area[]>("/api/areas", 10000);
+  const loc = useLive(true);
+  const [who, setWho] = useState("onsite");
   const [note, setNote] = useState("");
   async function mark(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,7 +34,16 @@ export default function PublicMap() {
     <main className="mx-auto w-full max-w-7xl px-4 py-6">
       <PageHead title="Live map" sub="Verified requests, helpers and live disaster alerts. Request positions are approximate to protect people." />
       <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-        <WorldMap needs={pins} orgs={orgs} areas={areas} approx view={view} onLive={setLive} onSelect={setSel} className="h-[55vh] lg:h-[72vh]" />
+        <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          {loc.on
+            ? <p role="status" className="font-semibold text-blue-700">{loc.pos ? <>Live location on <span className="font-normal">(within {loc.pos.acc} m)</span></> : "Finding you…"}</p>
+            : <button onClick={() => loc.setOn(true)} className="btn-soft">Use my location</button>}
+          {loc.pos && <button onClick={() => setView([loc.pos!.lat, loc.pos!.lng, 12])} className="btn-soft !py-1">Go to me</button>}
+          {!loc.on && loc.msg && <p className="text-xs text-amber-700">{loc.msg}</p>}
+        </div>
+        <WorldMap me={loc.pos} needs={pins} orgs={orgs} areas={areas} approx view={view} onLive={setLive} onSelect={setSel} className="h-[55vh] lg:h-[72vh]" />
+        </div>
         <aside className="space-y-3">
           {need && (
             <section className="card !p-4">
@@ -51,12 +62,13 @@ export default function PublicMap() {
             <select name="kind" aria-label="What is wrong there" className="field">
               {Object.entries(AREA).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
             </select>
-            <select name="reporter" aria-label="How do you know" className="field">
+            <select name="reporter" value={who} onChange={(e) => setWho(e.target.value)} aria-label="How do you know" className="field">
               <option value="onsite">I am there or passed through</option>
               <option value="relative">My family or friends are there</option>
               <option value="organisation">I am with a relief team</option>
             </select>
-            <Where />
+            {/* someone far away is not standing in the area they are marking */}
+            <Where key={String(who === "relative")} shared={who === "relative" ? undefined : loc} />
             <input name="note" maxLength={300} placeholder="Anything useful (optional)" aria-label="Note" className="field" />
             <button className="btn w-full">Mark this area</button>
             {note && <p role="status" className="text-xs font-semibold text-gray-700">{note}</p>}
