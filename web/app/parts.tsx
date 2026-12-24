@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { API, CATEGORY, Need, STATUS, ago, api, useApi } from "./lib";
 
 export function PageHead({ title, sub, children }: { title: string; sub: string; children?: React.ReactNode }) {
@@ -30,27 +30,92 @@ export function KeyGate({ error }: { error?: string }) {
   );
 }
 
-export function Where() {
-  const [pos, setPos] = useState<{ lat: string; lng: string }>();
+/** Where the person is. With `live` it follows the device's position from the moment the form
+ *  opens (not for a relative reporting from far away: their own position would be wrong). */
+export function Where({ live = false }: { live?: boolean }) {
+  const [pos, setPos] = useState<{ lat: string; lng: string; acc: number }>();
+  const [on, setOn] = useState(live);
   const [msg, setMsg] = useState("");
-  const locate = () =>
-    navigator.geolocation.getCurrentPosition(
-      (p) => { setPos({ lat: p.coords.latitude.toFixed(5), lng: p.coords.longitude.toFixed(5) }); setMsg(""); },
-      () => setMsg("We couldn't read your location. Just type your town instead."));
+  useEffect(() => {
+    if (!on) return setPos(undefined);
+    if (!navigator.geolocation) return setMsg("This device can't share a location. Type your town instead.");
+    const id = navigator.geolocation.watchPosition(
+      (p) => { setPos({ lat: p.coords.latitude.toFixed(5), lng: p.coords.longitude.toFixed(5), acc: Math.round(p.coords.accuracy) }); setMsg(""); },
+      () => { setOn(false); setMsg("We couldn't read your location. Just type your town instead."); },
+      { enableHighAccuracy: true, maximumAge: 10_000 });
+    return () => navigator.geolocation.clearWatch(id);
+  }, [on]);
   return (
     <div>
       <div className="flex gap-2">
-        {pos ? (
-          <p className="flex-1 rounded-2xl bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800">
-            📍 Got your location <button type="button" onClick={() => setPos(undefined)} className="ml-1 font-normal underline">change</button>
+        {on ? (
+          <p role="status" className="flex-1 rounded-2xl bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800">
+            {pos ? <>📍 Live location on <span className="font-normal">(within {pos.acc} m)</span></> : "📍 Finding you…"}
+            <button type="button" onClick={() => setOn(false)} className="ml-2 font-normal underline">type a place instead</button>
           </p>
         ) : (
-          <input name="place" placeholder="Your town or area" aria-label="Where you are" className="field" />
+          <>
+            <input name="place" placeholder="Town or area" aria-label="Where" className="field" />
+            <button type="button" onClick={() => setOn(true)} className="btn-soft shrink-0">📍 Use my location</button>
+          </>
         )}
-        <button type="button" onClick={locate} className="btn-soft shrink-0">📍 Find me</button>
       </div>
       {pos && <><input type="hidden" name="lat" value={pos.lat} /><input type="hidden" name="lng" value={pos.lng} /></>}
       {msg && <p className="mt-1 text-xs text-amber-700">{msg}</p>}
+    </div>
+  );
+}
+
+/** Photos come only from the camera, taken now: there is no file picker, so an old or downloaded
+ *  picture cannot be attached. ponytail: enforced in the browser only; a modified client could
+ *  still post a file, so the server keeps its own checks (duplicate photo, AI photo match). */
+export function Camera({ onChange, max = 3, label }: { onChange: (shots: Blob[]) => void; max?: number; label: string }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [stream, setStream] = useState<MediaStream>();
+  const [shots, setShots] = useState<{ blob: Blob; url: string }[]>([]);
+  const [msg, setMsg] = useState("");
+  const close = () => setStream((s) => { s?.getTracks().forEach((t) => t.stop()); return undefined; });
+  useEffect(() => { if (video.current && stream) video.current.srcObject = stream; }, [stream]);
+  useEffect(() => close, []);
+  const set = (next: { blob: Blob; url: string }[]) => { setShots(next); onChange(next.map((s) => s.blob)); };
+  async function open() {
+    try {
+      setStream(await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }));
+      setMsg("");
+    } catch {
+      setMsg("The camera isn't available here.");
+    }
+  }
+  function snap() {
+    const v = video.current!;
+    const c = document.createElement("canvas");
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext("2d")!.drawImage(v, 0, 0);
+    c.toBlob((blob) => {
+      if (!blob) return;
+      const next = [...shots, { blob, url: URL.createObjectURL(blob) }];
+      set(next);
+      if (next.length >= max) close();
+    }, "image/jpeg", 0.85);
+  }
+  return (
+    <div className="space-y-2">
+      {stream && <video ref={video} autoPlay playsInline muted className="w-full rounded-2xl bg-black" />}
+      <div className="flex flex-wrap items-center gap-2">
+        {shots.map((s, i) => (
+          <span key={s.url} className="relative">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={s.url} alt={`Photo ${i + 1}`} className="h-16 w-16 rounded-xl object-cover" />
+            <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => set(shots.filter((x) => x !== s))}
+              className="absolute -top-1.5 -right-1.5 grid h-5 w-5 place-items-center rounded-full bg-gray-800 text-xs text-white">×</button>
+          </span>
+        ))}
+        {stream ? (
+          <><button type="button" onClick={snap} className="btn !px-4 !py-2">📸 Take photo</button>
+            <button type="button" onClick={close} className="text-xs text-gray-600 underline">close camera</button></>
+        ) : shots.length < max && <button type="button" onClick={open} className="btn-soft">📷 {label}</button>}
+      </div>
+      {msg && <p className="text-xs text-amber-700">{msg}</p>}
     </div>
   );
 }

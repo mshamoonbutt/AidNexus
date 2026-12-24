@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib";
-import { PageHead, Recorder, Tracker, Where } from "../parts";
+import { Camera, PageHead, Recorder, Tracker, Where } from "../parts";
 
 export default function Help() {
   const [mine, setMine] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const voice = useRef<Blob>(undefined);
+  const photos = useRef<Blob[]>([]);
+  const [round, setRound] = useState(0); // remounts the camera after a request is sent
   const [who, setWho] = useState("self");
   const [queued, setQueued] = useState(0);
   const remember = (track: string) => setMine((m) => {
@@ -43,11 +45,14 @@ export default function Help() {
     const form = e.currentTarget;
     const body = new FormData(form);
     if (voice.current) body.append("files", voice.current, "voice-note");
+    photos.current.forEach((p, i) => body.append("files", p, `photo-${i}.jpg`));
     setNote("Sending…");
     try {
       remember((await api("/api/needs", { method: "POST", body })).track);
       setNote("Got it. Follow your request below.");
       form.reset();
+      photos.current = [];
+      setRound((r) => r + 1);
     } catch (err) {
       if (!(err instanceof TypeError)) return setNote((err as Error).message);
       const fields: Record<string, string> = {};
@@ -79,12 +84,8 @@ export default function Help() {
           </fieldset>
           <Recorder onChange={(b) => { voice.current = b; }} />
           <textarea name="text" rows={3} placeholder="…or type it here, in any language" aria-label="What you need" className="field" />
-          <label className="block text-xs font-semibold text-gray-600">
-            📷 Add a photo if you can (damage, prescription, bill)
-            <input name="files" type="file" multiple accept="image/*,audio/*"
-              className="mt-1 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-orange-100 file:px-4 file:py-2 file:font-semibold file:text-gray-800" />
-          </label>
-          <Where />
+          <Camera key={round} label="Take a photo if you can (damage, prescription, bill)" onChange={(p) => { photos.current = p; }} />
+          <Where key={who} live={who !== "relative"} />
           <button className="btn w-full !py-3.5 !text-base">Ask for help</button>
           {note && <p role="status" className="rounded-2xl bg-orange-50 px-4 py-2 text-center text-sm font-semibold">{note}</p>}
           {queued > 0 && <p className="rounded-2xl bg-amber-100 px-4 py-2 text-center text-sm font-semibold text-amber-900">{queued} request{queued > 1 ? "s" : ""} saved on this phone, waiting for a connection.</p>}

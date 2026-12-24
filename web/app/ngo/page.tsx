@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { KIND, Org, api, useApi } from "../lib";
-import { KeyGate } from "../parts";
+import { Camera, KeyGate } from "../parts";
 
 type Mission = {
   id: number; status: string; reason: string; need_id: number; summary_en: string; category: string;
@@ -12,14 +12,13 @@ const btn = "rounded-full border px-4 py-2 text-sm font-bold transition active:s
 
 function MissionCard({ m, reload }: { m: Mission; reload: () => void }) {
   const [msg, setMsg] = useState("");
-  const file = useRef<HTMLInputElement>(null);
+  const proof = useRef<Blob>(undefined);
   const open = m.status === "offered" || m.status === "accepted";
   async function act(action: string) {
     const body = new FormData();
     if (action === "done") {
-      const f = file.current?.files?.[0];
-      if (!f) return setMsg("Choose a proof photo first.");
-      body.append("proof", f);
+      if (!proof.current) return setMsg("Take a proof photo first.");
+      body.append("proof", proof.current, "proof.jpg");
     }
     try {
       setMsg((await api(`/api/assignments/${m.id}/${action}`, { method: "POST", body })).message);
@@ -44,9 +43,7 @@ function MissionCard({ m, reload }: { m: Mission; reload: () => void }) {
           <a href={`https://maps.google.com/?q=${m.lat},${m.lng}`} target="_blank" rel="noreferrer" className={btn + " border-orange-200 bg-white hover:bg-orange-50"}>📍 Open location</a>
           {m.status === "offered" && <button onClick={() => act("accept")} className={btn + " border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700"}>✓ Accept</button>}
           <button onClick={() => act("decline")} className={btn + " border-orange-200 bg-white hover:bg-orange-50"}>Decline</button>
-          <label className="text-xs text-gray-600">
-            📷 Proof photo <input ref={file} type="file" accept="image/*" className="text-sm file:mr-2 file:rounded-full file:border-0 file:bg-orange-100 file:px-3 file:py-1.5 file:font-semibold" />
-          </label>
+          <Camera max={1} label="Take proof photo" onChange={(p) => { proof.current = p[0]; }} />
           <button onClick={() => act("done")} className={btn + " border-brand bg-brand text-white hover:bg-brand-dark"}>✅ Mark delivered</button>
         </div>
       )}

@@ -33,6 +33,9 @@ Fill the schema.
 - access: how helpers can physically reach these people, only from what the request says or
   shows: road (normal roads work), boat (water has cut the roads), air (neither road nor boat
   can get there), unknown (nothing said).
+- unclear: null when the request is clear. Otherwise one short sentence saying what you could
+  not work out or what contradicts: inaudible or cut-off audio, cannot tell what is needed or for
+  whom, the text and the photo disagree, it may be a test or a joke. Do not guess to fill gaps.
 - help_coming: the sentence "Help is on the way." translated into the person's own language
   and script.
 - ask_location: the question "Where are you? Share your location or tell us your town."
@@ -64,6 +67,7 @@ class Understanding(BaseModel):
     amount: float | None = None
     currency: str | None = None
     place_name: str | None = None
+    unclear: str | None = None
     access: Literal["road", "boat", "air", "unknown"] = "unknown"
     help_coming: str = "Help is on the way."
     ask_location: str = "Where are you? Share your location or tell us your town."

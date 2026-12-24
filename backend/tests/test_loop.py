@@ -294,3 +294,11 @@ def test_hard_to_reach_need_only_goes_to_an_organisation_with_a_boat(api):
     c = api.need(food(), LAHORE, seed=13)
     marked = api.staff()[c]
     assert "marked cut off or flooded by 1 person" in marked["reason"]
+
+
+def test_request_the_ai_is_unsure_about_goes_to_a_person(api):
+    nid = api.need(flood(unclear="The audio cuts off before saying what is needed."), IN_FLOOD, seed=21)
+    n = api.staff()[nid]
+    assert n["status"] == "flagged" and "AI was not sure" in n["verification"]["needs_review"]
+    api.post(f"/api/needs/{nid}/review", headers=KEY, data={"approve": "true"})
+    assert api.staff()[nid]["status"] == "assigned"

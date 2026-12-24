@@ -80,6 +80,9 @@ def run(c, need, u) -> dict:
             ok = abs(total - u.bill_total) <= max(10, 0.02 * u.bill_total)
             add("bill_adds_up", ok, f"items sum to {total:g}, bill says {u.bill_total:g}")
 
+    if u.unclear:  # the model says it is not sure: a person decides, whatever the checks say
+        return {"score": round(sum(ch["pass"] for ch in checks) / len(checks), 2) if checks else 0,
+                "checks": checks, "needs_review": f"AI was not sure: {u.unclear}"}
     if not checks:
         return {"score": 0, "checks": [], "needs_review": "nothing to check automatically"}
     score = round(sum(ch["pass"] for ch in checks) / len(checks), 2)
