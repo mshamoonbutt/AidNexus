@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS pledges (
 CREATE TABLE IF NOT EXISTS area_reports (
   id INTEGER PRIMARY KEY, created_at REAL, lat REAL, lng REAL, place TEXT, kind TEXT, note TEXT,
   reporter TEXT, confirmed INTEGER DEFAULT 0, scenario TEXT);
+CREATE TABLE IF NOT EXISTS translations (lang TEXT, src TEXT, dst TEXT, PRIMARY KEY (lang, src));
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY, need_id INTEGER, at REAL, actor TEXT, type TEXT, detail TEXT);
 """

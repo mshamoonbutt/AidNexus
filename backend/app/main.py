@@ -11,10 +11,12 @@ from fastapi import (BackgroundTasks, Depends, FastAPI, Form, Header, HTTPExcept
                      Response, UploadFile)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field, StringConstraints
+from typing import Annotated
 from twilio.request_validator import RequestValidator
 from twilio.twiml.messaging_response import MessagingResponse
 
-from . import forecast, scenario, store, whatsapp
+from . import forecast, i18n, scenario, store, whatsapp
 from .db import db, init
 from .engine import geo, pipeline, understand as understand_mod
 
@@ -162,6 +164,39 @@ def brief():
                if (r["verification"] or {}).get("hard_to_reach") else "") for r in rows]).model_dump()
     except Exception as e:
         raise HTTPException(503, f"summary unavailable: {str(e)[:120]}")
+
+
+class TranslateIn(BaseModel):
+    lang: Annotated[str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z ()-]{1,39}$")]  # a language name, not a prompt
+    texts: list[Annotated[str, StringConstraints(max_length=400)]] = Field(max_length=400)
+
+
+@app.get("/api/translations/{lang}")
+def translations(lang: str):
+    """The saved wording of the app itself: instant, no model involved."""
+    return i18n.saved().get(lang, {})
+
+
+@app.post("/api/translate")
+def translate(body: TranslateIn):
+    """Screen text in any language, by the model, remembered so each string is translated once.
+    A string that cannot be translated comes back unchanged: the page stays usable in English.
+    ponytail: public and not rate limited; put it behind a limit before a real deployment."""
+    with db() as c:
+        known = dict(c.execute("SELECT src, dst FROM translations WHERE lang=?", (body.lang,)).fetchall())
+    known.update(i18n.saved().get(body.lang, {}))  # fixed wording, saved and hand-checked, wins
+    todo = [t for t in dict.fromkeys(body.texts) if t not in known]
+    for i in range(0, len(todo), 60):  # small batches keep the count reliable
+        part = todo[i:i + 60]
+        try:
+            new = understand_mod.translate(body.lang, part)
+        except Exception:
+            continue
+        known.update(new)
+        with db() as c:
+            c.executemany("INSERT OR REPLACE INTO translations VALUES (?,?,?)",
+                          [(body.lang, s, d) for s, d in new.items()])
+    return [known.get(t, t) for t in body.texts]
 
 
 @app.get("/api/media/{media_id}")
