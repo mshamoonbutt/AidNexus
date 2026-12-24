@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>AidNexus: initial concept</title>
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font: 10pt/1.4 "Nunito", "Helvetica Neue", Arial, sans-serif; color: #2b2a33; margin: 0; }
+.page { width: 210mm; height: 297mm; padding: 0 14mm 10mm; background: #fff8f1; page-break-after: always; overflow: hidden; position: relative; }
+.hero { margin: 0 -14mm; padding: 11mm 14mm 9mm; background: #cf4526; color: #fff; display: flex; align-items: center; gap: 12mm; }
+.hero h1 { font-size: 34pt; margin: 0; letter-spacing: -1px; line-height: 1; }
+.hero .tag { font-size: 14pt; font-weight: 700; margin: 5px 0 0; }
+.hero .meta { font-size: 8.6pt; opacity: .9; margin-top: 7px; }
+.hero .say { margin-left: auto; background: #fff; color: #2b2a33; border-radius: 18px 18px 4px 18px; padding: 9px 13px; font-size: 10.5pt; font-weight: 700; max-width: 52mm; }
+.hero .say small { display: block; font-weight: 400; color: #777; font-size: 8pt; }
+.band { margin: 0 -14mm; padding: 5mm 14mm; background: #cf4526; color: #fff; display: flex; align-items: baseline; gap: 8px; }
+.band b { font-size: 15pt; } .band span { font-size: 9pt; opacity: .9; }
+h2 { font-size: 15pt; margin: 7mm 0 3mm; display: flex; align-items: center; gap: 8px; }
+h2 i { font-style: normal; background: #cf4526; color: #fff; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11pt; }
+h2 small { font-size: 9.5pt; font-weight: 400; color: #777; }
+.row { display: flex; gap: 4mm; } .row > * { flex: 1; }
+.card { background: #fff; border: 1px solid #f6dcc8; border-radius: 14px; padding: 9px 11px; }
+.card .e { font-size: 20pt; line-height: 1; } .card b { display: block; margin: 3px 0 1px; font-size: 10.5pt; }
+.card p { margin: 0; font-size: 9pt; color: #555; }
+.stat { background: #2b2a33; color: #fff; border-radius: 14px; padding: 9px 12px; display: flex; align-items: center; gap: 10px; }
+.stat .n { font-size: 26pt; font-weight: 800; color: #ffb89f; line-height: 1; } .stat p { margin: 0; font-size: 9pt; }
+.vs { display: flex; gap: 4mm; margin-top: 3mm; } .vs > div { flex: 1; border-radius: 14px; padding: 8px 11px; font-size: 9pt; }
+.vs .bad { background: #fde8e4; } .vs .good { background: #e3f6ec; } .vs b { font-size: 10pt; }
+.vs svg { display: block; margin: 4px auto 2px; }
+.flow { display: flex; align-items: stretch; }
+.step { flex: 1; background: #fff; border: 1px solid #f6dcc8; border-radius: 14px; padding: 8px 7px; text-align: center; font-size: 8.4pt; color: #555; }
+.step .e { font-size: 19pt; line-height: 1.1; } .step b { display: block; color: #cf4526; font-size: 10pt; }
+.step.ai { border: 2px solid #7c5cff; } .step.rule { border: 2px solid #16a34a; }
+.num { width: 22px; height: 22px; border-radius: 50%; background: #2b2a33; color: #fff; font-weight: 800; font-size: 9.5pt; display: grid; place-items: center; margin: 0 auto 3px; }
+.hero .tag { white-space: normal !important; max-width: 110mm; font-size: 11.5pt !important; }
+.arrow { align-self: center; color: #cf4526; font-size: 14pt; padding: 0 2px; }
+.key { font-size: 8.4pt; color: #555; margin: 2mm 0 0; } .key span { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin: 0 3px 0 10px; }
+.split { display: flex; gap: 4mm; margin-top: 3.5mm; } .split > div { flex: 1; border-radius: 14px; padding: 8px 11px; font-size: 9pt; }
+.split b { font-size: 10.5pt; display: block; } .split ul { margin: 3px 0 0; padding-left: 15px; }
+.a { background: #efeaff; } .r { background: #e3f6ec; } .h { background: #fff1cf; }
+.shots { display: flex; gap: 5mm; align-items: flex-start; }
+.shot { border-radius: 12px; border: 1px solid #e8cdb8; overflow: hidden; box-shadow: 0 3px 12px rgba(207,69,38,.15); background: #fff; }
+.shot img { display: block; width: 100%; object-fit: cover; object-position: top; }
+.cap { font-size: 8.4pt; color: #777; margin: 3px 0 0; text-align: center; }
+.tl { display: flex; gap: 3mm; } .tl > div { flex: 1; background: #fff; border: 1px solid #f6dcc8; border-radius: 14px; padding: 8px 10px; font-size: 8.8pt; color: #555; position: relative; }
+.tl b { display: block; font-size: 10.5pt; color: #2b2a33; } .tl .done { border: 2px solid #16a34a; }
+.tl .pill { position: absolute; top: 7px; right: 8px; font-size: 7.5pt; font-weight: 800; background: #e3f6ec; color: #166534; border-radius: 99px; padding: 1px 7px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm; } .tiles div { background: #fff; border: 1px solid #f6dcc8; border-radius: 12px; padding: 6px 8px; font-size: 8.4pt; color: #555; }
+.tiles b { display: block; color: #2b2a33; font-size: 9.4pt; }
+.chart { background: #fff; border: 1px solid #f6dcc8; border-radius: 14px; padding: 9px 11px; }
+.chart h3 { margin: 0 0 5px; font-size: 10.5pt; } .chart h3 span { background: #fff1cf; color: #8a5a00; font-size: 7.5pt; border-radius: 99px; padding: 1px 7px; margin-left: 5px; vertical-align: 1px; }
+.bar { display: flex; align-items: center; gap: 6px; font-size: 8.8pt; margin: 4px 0; } .bar .l { width: 27mm; } .bar .t { flex: 1; background: #f3ece6; border-radius: 6px; height: 15px; }
+.bar .f { height: 15px; border-radius: 6px; } .bar .v { width: 16mm; font-weight: 800; }
+.chips span { display: inline-block; background: #fff; border: 1px solid #f6dcc8; border-radius: 99px; padding: 2px 9px; font-size: 8.6pt; font-weight: 700; margin: 0 3px 4px 0; }
+.note { font-size: 8pt; color: #777; margin-top: 3mm; }
+.page { padding-bottom: 6mm; }
+.hero { padding: 7mm 14mm 6mm; } .hero h1 { font-size: 28pt; } .hero .tag { font-size: 12pt; }
+h2 { margin: 4.5mm 0 2.2mm; font-size: 13.5pt; }
+.card { padding: 7px 10px; } .card .e { font-size: 16pt; float: left; margin-right: 7px; } .card b { margin-top: 0; }
+.vs { margin-top: 2.5mm; } .vs svg { height: 46px; }
+.step { padding: 6px 6px; } .step .e { font-size: 16pt; }
+.split { margin-top: 2.5mm; } .split > div { padding: 6px 10px; font-size: 8.6pt; }
+.tl { flex-direction: column; gap: 2mm; } .tl > div { padding: 6px 10px; font-size: 8.5pt; }
+.tiles { grid-template-columns: repeat(6, 1fr); gap: 2mm; } .tiles div { font-size: 7.8pt; padding: 5px 7px; } .tiles b { font-size: 8.8pt; }
+.chips span { font-size: 8.2pt; margin-bottom: 3px; }
+.hero { padding: 5mm 14mm 4.5mm; } .hero .tag { white-space: nowrap; } .hero .meta { margin-top: 3px; white-space: nowrap; } .hero .say { font-size: 9.5pt; padding: 6px 11px; max-width: 60mm; }
+h2 { margin: 3.5mm 0 2mm; }
+.stat .n { font-size: 22pt; } .stat p { font-size: 8.4pt; } .vs > div { padding: 6px 10px; font-size: 8.6pt; }
+.split ul { columns: 1; } .tiles div { line-height: 1.25; }
+.tl b { display: inline; font-size: 9.4pt; } .tl > div { padding: 5px 10px; } .tl .pill { position: static; float: right; }
+.hero .say { max-width: 74mm; } .hero { padding: 4mm 14mm 3.5mm; } .hero h1 { font-size: 25pt; }
+.tl { flex-direction: row; gap: 3mm; } .tl b { display: block; font-size: 10.5pt; } .tl > div { padding: 8px 10px; font-size: 8.8pt; } .tl .pill { float: right; }
+.tiles { grid-template-columns: repeat(3, 1fr); gap: 2.5mm; } .tiles div { font-size: 8.4pt; padding: 6px 8px; } .tiles b { font-size: 9.4pt; }
+.hero { padding: 8mm 14mm 7mm; } .hero h1 { font-size: 30pt; } h2 { margin: 6mm 0 3mm; } .split { margin-top: 3.5mm; }
+.hero { padding: 5mm 14mm 4.5mm !important; } h2 { margin: 5mm 0 2.5mm !important; }
+</style></head><body>
+<div class="page">
+  <div class="hero">
+    <div>
+      <h1>AidNexus</h1>
+      <p class="tag">Requests for help by voice, checked, matched to the nearest helper and tracked to delivery.</p>
+      <p class="meta">HackX 2026 · Initial concept · Muhammad Shamoon Butt, Sadia Yousaf · AI for social welfare</p>
+    </div>
+    <div class="say">“Our house is flooded, five of us are on the roof.”<small>a voice note, in any language</small></div>
+  </div>
+
+  <h2><i>1</i> The problem <small>who experiences it, and why it matters</small></h2>
+  <div class="row">
+    <div class="card"><b>People in need</b><p>Flood, earthquake, or a medicine bill they cannot pay. Many cannot fill in a form or find the right organisation.</p></div>
+    <div class="card"><b>Helpers</b><p>NGOs and volunteers get requests by calls and forwarded messages. Which are real? Who is already going?</p></div>
+    <div class="card"><b>Donors and authorities</b><p>Donors cannot see where help went. Authorities cannot see who was missed.</p></div>
+  </div>
+  <div class="vs">
+    <div class="bad"><b>Today</b>
+      <svg width="230" height="62" viewBox="0 0 230 62"><g fill="#cf4526"><circle cx="20" cy="12" r="7"/><circle cx="20" cy="31" r="7"/><circle cx="20" cy="50" r="7"/></g><g stroke="#cf4526" stroke-width="2" fill="none"><path d="M28 12 L196 28"/><path d="M28 31 L196 31"/><path d="M28 50 L196 34"/></g><g fill="#2b2a33"><circle cx="205" cy="31" r="8"/></g><g fill="none" stroke="#999" stroke-width="2" stroke-dasharray="3 3"><circle cx="205" cy="9" r="7"/><circle cx="205" cy="53" r="7"/></g></svg>
+      Three teams reach the same place. Two places get nobody.</div>
+    <div class="good"><b>With AidNexus</b>
+      <svg width="230" height="62" viewBox="0 0 230 62"><g fill="#16a34a"><circle cx="20" cy="12" r="7"/><circle cx="20" cy="31" r="7"/><circle cx="20" cy="50" r="7"/></g><g stroke="#16a34a" stroke-width="2" fill="none"><path d="M28 12 L196 9"/><path d="M28 31 L196 31"/><path d="M28 50 L196 53"/></g><g fill="#2b2a33"><circle cx="205" cy="9" r="8"/><circle cx="205" cy="31" r="8"/><circle cx="205" cy="53" r="8"/></g></svg>
+      Each verified need gets one best-placed helper, with proof.</div>
+    <div class="stat" style="flex:.8"><div><div class="n">33M</div><p>people affected by Pakistan's 2022 floods alone (UN, government figures)</p></div></div>
+  </div>
+
+  <h2><i>2</i> The solution <small>what it does, and where AI helps</small></h2>
+  <div class="flow">
+    <div class="step"><div class="num">1</div><b>Ask</b>Voice, text or photo. Name a town or share a pin.</div><div class="arrow">→</div>
+    <div class="step ai"><div class="num">2</div><b>Understand</b>What, how many, how urgent, where.</div><div class="arrow">→</div>
+    <div class="step ai"><div class="num">3</div><b>Verify</b>Live disaster alerts, photos, bills, repeats.</div><div class="arrow">→</div>
+    <div class="step rule"><div class="num">4</div><b>Match</b>Nearest helper with free capacity.</div><div class="arrow">→</div>
+    <div class="step"><div class="num">5</div><b>Deliver</b>Closed with a proof photo, shown publicly.</div>
+  </div>
+  <p class="key"><span style="background:#7c5cff;margin-left:0"></span>AI helps here<span style="background:#16a34a"></span>Fixed rule, no AI</p>
+  <div class="split">
+    <div class="a"><b>AI understands</b><ul><li>Speech, text and photos in any language</li><li>Reads prescriptions and bills, compares them</li></ul></div>
+    <div class="r"><b>Rules decide</b><ul><li>Who gets assigned is a plain, auditable score</li><li>Every decision is logged with its reason</li></ul></div>
+    <div class="h"><b>People review</b><ul><li>Doubtful or high-value cases go to a human; personal details stay private</li><li>Money goes to the vendor, never through us</li></ul></div>
+  </div>
+
+  <h2><i>3</i> The plan <small>how we will build the prototype and measure its impact</small></h2>
+  <div class="tl">
+    <div><b>Day 1 · Working flow</b>Ask → understand → verify → match → proof, on three screens: help feed, command map, mission page.</div>
+    <div><b>Day 2 · Voice and deployment</b>Voice notes in local languages, public deployment, AI check of proof photos.</div>
+    <div><b>Day 3 · Results</b>Measured results, demo polish, final submission.</div>
+  </div>
+  <div class="row" style="margin-top:3.5mm">
+    <div style="flex:1.25">
+      <p style="margin:0 0 1.5mm;font-weight:800;font-size:10pt">We will measure</p>
+      <div class="tiles">
+        <div><b>Accuracy</b>per language, on real voice notes</div>
+        <div><b>Speed</b>request to helper assigned</div>
+        <div><b>Coverage</b>needs left unserved</div>
+        <div><b>Fraud caught</b>reused photos, bad bills</div>
+        <div><b>Cost</b>per need handled</div>
+        <div><b>Field view</b>NGO or volunteer interview</div>
+      </div>
+    </div>
+    <div class="chart">
+      <h3>Impact we expect</h3>
+      <ul style="margin:0;padding-left:16px;font-size:9pt;color:#444">
+        <li>Fewer duplicate trips: one helper per verified need</li>
+        <li>No area left unseen: unserved needs show on the map</li>
+        <li>Faster help: no manual sorting of calls and messages</li>
+        <li>More giving: donors see proof of delivery</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note" style="margin-top:2.5mm">Works in any country, language and currency: a new country is added as data, not code. Non-profit: no fees, and money never passes through the platform. Built with a Python backend, a web app, a hosted multimodal AI model (none trained), open maps, and free disaster-alert and flood-forecast data.</p>
+</div>
+</body></html>

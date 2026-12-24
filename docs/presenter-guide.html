@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>AidNexus: presenter guide</title>
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font: 9.6pt/1.42 "Nunito", "Helvetica Neue", Arial, sans-serif; color: #2b2a33; margin: 0; }
+.page { width: 210mm; height: 297mm; padding: 0 14mm 9mm; background: #fff8f1; page-break-after: always; overflow: hidden; }
+.hero { margin: 0 -14mm; padding: 9mm 14mm 7mm; background: #cf4526; color: #fff; }
+.hero h1 { font-size: 27pt; margin: 0; letter-spacing: -.5px; line-height: 1; }
+.hero p { margin: 5px 0 0; font-size: 11.5pt; font-weight: 700; max-width: 150mm; }
+.hero small { display: block; margin-top: 5px; font-size: 8.4pt; opacity: .9; }
+h2 { font-size: 13pt; margin: 5.5mm 0 2mm; color: #cf4526; }
+h2 span { color: #8a8794; font-weight: 400; font-size: 9pt; margin-left: 6px; }
+p { margin: 0 0 2mm; }
+.row { display: flex; gap: 3.5mm; } .row > * { flex: 1; } .row > .arrow { flex: 0; }
+.card { background: #fff; border: 1px solid #f6dcc8; border-radius: 12px; padding: 7px 10px; }
+.card b { display: block; font-size: 10pt; margin-bottom: 1px; } .card p { margin: 0; font-size: 8.8pt; color: #4d4b57; }
+.flow { display: flex; align-items: stretch; gap: 0; }
+.step { flex: 1; background: #fff; border: 1.5px solid #f6dcc8; border-radius: 12px; padding: 6px 6px 7px; text-align: center; font-size: 8.3pt; color: #4d4b57; }
+.step b { display: block; color: #2b2a33; font-size: 9.8pt; }
+.step i { font-style: normal; display: inline-block; font-size: 7pt; font-weight: 800; border-radius: 20px; padding: 0 6px; margin-bottom: 2px; }
+.ai { border-color: #7c5cff; } .ai i { background: #efeaff; color: #5b3fd6; }
+.rule { border-color: #16a34a; } .rule i { background: #e3f6ec; color: #13733a; }
+.human { border-color: #d99a00; } .human i { background: #fff1cf; color: #8a6100; }
+.arrow { align-self: center; color: #cf4526; font-size: 13pt; padding: 0 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 8.8pt; background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid #f6dcc8; }
+th { text-align: left; background: #2b2a33; color: #fff; font-size: 8.2pt; padding: 4px 9px; }
+td { padding: 5px 9px; border-top: 1px solid #f6e6d8; vertical-align: top; } td:first-child { font-weight: 800; white-space: nowrap; }
+.dark { background: #2b2a33; color: #fff; border-radius: 12px; padding: 8px 12px; } .dark b { color: #ffb89f; }
+.layers { counter-reset: n; display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm 3.5mm; }
+.layers div { background: #fff; border: 1px solid #ddd3f7; border-radius: 12px; padding: 6px 10px 6px 34px; position: relative; font-size: 8.8pt; color: #4d4b57; }
+.layers div::before { counter-increment: n; content: counter(n); position: absolute; left: 9px; top: 8px; width: 18px; height: 18px; border-radius: 50%; background: #6d4fe0; color: #fff; font-weight: 800; font-size: 8.5pt; display: grid; place-items: center; }
+.layers b { display: block; color: #2b2a33; font-size: 9.6pt; }
+.later { border: 1.5px dashed #e0a98f; border-radius: 12px; padding: 6px 10px; font-size: 8.8pt; margin-top: 2.5mm; }
+.later b { color: #cf4526; }
+ul { margin: 2px 0 0; padding-left: 15px; } li { margin-bottom: 1.5px; }
+.four .card { border-top: 4px solid #cf4526; }
+.q { background: #fff1cf; border-radius: 12px; padding: 7px 11px; }
+.foot { font-size: 8pt; color: #8a8794; margin-top: 3mm; }
+</style><style>
+@page { size: A4; margin: 10mm 0; } @page :first { margin-top: 0; } html { background: #fff8f1; }
+.page { height: auto; overflow: visible; padding-bottom: 0; page-break-after: auto; }
+h2, h3 { break-after: avoid; } .say, .card, tr, .yes, .no, .row { break-inside: avoid; }
+.say { background: #fff; border-left: 5px solid #cf4526; border-radius: 0 12px 12px 0; padding: 7px 12px; margin: 0 0 2.5mm; font-size: 10.2pt; }
+.say small { display: block; color: #8a8794; font-size: 8pt; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; }
+.no { background: #fde8e4; border-radius: 12px; padding: 7px 11px; } .yes { background: #e3f6ec; border-radius: 12px; padding: 7px 11px; }
+h3 { font-size: 10.4pt; margin: 3mm 0 1mm; }
+td:first-child { white-space: normal; width: 34%; }
+</style></head><body>
+<section class="page">
+  <div class="hero">
+    <h1>AidNexus: presenter's guide</h1>
+    <p>For Sadia. Everything you need to understand the project and write your own speech for the problem and the solution.</p>
+    <small>You present the problem and the solution. Shamoon runs the live demo and takes the technical questions.</small>
+  </div>
+
+  <h2>The whole idea in one breath</h2>
+  <div class="say"><small>If you remember only one sentence</small>A person in trouble says what they need in their own language. AidNexus understands it, checks that it is real, sends the nearest helper who has the right thing, and follows it until there is a photo of the delivery.</div>
+  <p>Think of it as a control room for help. Requests come in from one side, helpers from the other, and the system connects them and keeps a record that anyone can check.</p>
+
+  <h2>The problem <span>your first half</span></h2>
+  <p>Help exists. Boats, food, tents, medicines and money are all there after a disaster. What is missing is knowing <b>who needs what, where, whether it is true, and whether we can reach them</b>. Three people feel this:</p>
+  <div class="row">
+    <div class="card"><b>The person in need</b><p>She is on a rooftop in a flood. She cannot fill in an English form. She can speak. There is nobody to speak to.</p></div>
+    <div class="card"><b>The helper</b><p>An NGO has boats and food. It hears about needs from phone calls and social media posts it cannot check. One village gets three trucks, the next gets none.</p></div>
+    <div class="card"><b>The donor</b><p>He would pay for a stranger's medicine, but cannot tell a real request from a fake one. So he gives nothing.</p></div>
+  </div>
+  <div class="dark" style="margin-top:3mm"><b>One number you can quote safely:</b> about 33 million people were affected by Pakistan's 2022 floods. This is the National Disaster Management Authority figure, repeated by the UN.</div>
+  <p style="margin-top:2.5mm"><b>Use your own story here.</b> The mentors said you two know this problem from the ground better than they do. A real thing you saw (aid arriving at the wrong place, a family nobody knew about, a fake appeal) is stronger than any statistic. Put it in the first twenty seconds.</p>
+
+  <h2>The solution <span>your second half: five steps</span></h2>
+  <table>
+    <tr><th>Step</th><th>What happens</th><th>Who does it</th></tr>
+    <tr><td>1. Ask</td><td>A voice note, a typed message or a photo. Any language. No account, no form.</td><td>The person, or someone on their behalf</td></tr>
+    <tr><td>2. Understand</td><td>The speech is turned into a short form: what kind of need, how many people, how urgent, where. If the place is missing, the person is asked "where are you?" in their own language.</td><td>AI</td></tr>
+    <tr><td>3. Check</td><td>Is there a known disaster at that place? Has this photo been used before? For medicines: does the bill match the prescription and add up? If the answer is doubtful, a human reviewer decides.</td><td>Fixed rules, with AI reading photos and documents</td></tr>
+    <tr><td>4. Match</td><td>The nearest helper that has the right thing and is not already full is chosen. The reason is written down, for example "nearest of 4 with a free boat, 10 km away".</td><td>A fixed rule. No AI.</td></tr>
+    <tr><td>5. Deliver</td><td>The helper accepts, goes, and closes the job with a photo. A blank or unrelated photo is refused.</td><td>The helper, with AI looking at the photo</td></tr>
+  </table>
+  <p style="margin-top:2.5mm">The same five steps handle a boat rescue, food for a village, a tent, a ride to hospital, or a month of medicines. That is why we call it one engine.</p>
+</section>
+
+<section class="page">
+  <h2>Where AI is used <span>the mentors asked us to explain this clearly</span></h2>
+  <p>We use a ready-made AI model (Google Gemini). We did not train anything. Say it in this shape: <b>the AI reads and explains; it never decides.</b></p>
+  <div class="row">
+    <div class="yes"><b>The AI does five jobs</b><ul>
+      <li>Listens to a voice note in any language and writes down what was asked</li>
+      <li>Asks for the missing location in the person's own language</li>
+      <li>Reads a prescription and a pharmacy bill and compares them</li>
+      <li>Looks at the delivery photo and says whether it shows a delivery</li>
+      <li>Writes a short brief for the helper and a summary for officials</li></ul></div>
+    <div class="no"><b>The AI never does these</b><ul>
+      <li>Choose who gets help. A fixed rule does, and it shows its reason</li>
+      <li>Approve a doubtful or expensive case. A human reviewer does</li>
+      <li>Handle money. A pledge is for the pharmacy, never for the individual</li>
+      <li>Guess. If it cannot read a message, the request waits for a person</li></ul></div>
+  </div>
+  <div class="say" style="margin-top:3mm"><small>If someone asks "what if the AI gets it wrong?"</small>The AI only fills in a form. The decision is made by a rule we can read and explain, and anything doubtful goes to a person. Every step is saved in a history, so we can always show why something happened.</div>
+
+  <h2>Who uses it</h2>
+  <table>
+    <tr><th>Who</th><th>What they get</th></tr>
+    <tr><td>Person in need</td><td>Speaks once, then sees plain updates: received, being checked, help on the way, done</td></tr>
+    <tr><td>Ordinary citizen</td><td>Can offer a room, a vehicle or supplies, or pledge for a medical bill that has been checked</td></tr>
+    <tr><td>NGO or pharmacy</td><td>Gets jobs that fit its own stock and distance, and closes them with proof</td></tr>
+    <tr><td>Government</td><td>One map: who is unserved, which rivers will rise this week, which areas are silent</td></tr>
+    <tr><td>Reviewer (admin)</td><td>Decides the doubtful cases, and can see the full history of any request</td></tr>
+  </table>
+
+  <h2>The three hard questions from the mentors <span>Shamoon answers, but you should know them</span></h2>
+  <h3>1. "How will you get the data of all the victims?"</h3>
+  <p>We will not, and nobody can. We do not need a list of every victim. We learn about need from three places: people who can reach us, people who are reported by someone else (a neighbour, a relief team, a relative in another city or country), and areas where a disaster is known but nobody has reported.</p>
+  <h3>2. "What about people who have no phone and cannot report anything?"</h3>
+  <p>For them we stop thinking about the person and think about the <b>area</b>. A flood zone that sends zero requests is not fine. It is probably cut off. The system lists it as a "silent area" so a team is sent to look. When the team arrives, the team reports for everyone there.</p>
+  <h3>3. "Isn't the real problem reaching people, not choosing who helps?"</h3>
+  <p>Partly yes, and we agree. Software cannot build a road. It helps in three ways: <b>before</b>, a river forecast tells officials to move boats and food before the roads are cut; <b>during</b>, it prefers helpers who are already inside or near the area, including ordinary people with a boat; and <b>always</b>, "this village is cut off" is shown on the map so teams are not sent blind. When the AI hears "the road is under water", or people have marked the area as cut off, the fixed rule only picks an organisation that has a boat, and tells it so.</p>
+  <h3>"How does it work offline?"</h3>
+  <p>Be honest: with no phone and no signal, nothing digital reaches that person. Our answer is other people and other signals, as above. A message typed with no signal is saved on the phone and sent when the signal returns. Satellite images, a missed-call phone line and small radios for relief teams are future work with government. One sentence, then move on.</p>
+</section>
+
+<section class="page">
+  <h2>A speech you can start from <span>about two minutes; rewrite it in your own words</span></h2>
+  <div class="say"><small>Opening, 20 seconds: your real story</small>"In [year], in [place], I saw [what you saw]. The help was there. It just did not know where to go."</div>
+  <div class="say"><small>Problem, 30 seconds</small>"After a disaster, three people are stuck. The woman on the rooftop, who can speak but cannot fill in a form. The NGO with boats, which hears about needs from posts it cannot check. And the donor who wants to help but cannot tell what is real. In 2022, floods affected 33 million people in Pakistan. The shortage was not only supplies. It was knowing who needs what, where, whether it is true, and whether we can reach them."</div>
+  <div class="say"><small>Solution, 45 seconds</small>"AidNexus fixes that with five steps. You ask, by voice, in your own language. AI understands it and turns it into a short form. Rules check that it is real. A fixed rule, not AI, matches it to the nearest helper who has what is needed. And the helper closes it with a photo. The AI reads and explains. It never decides who gets help."</div>
+  <div class="say"><small>People who cannot ask, 20 seconds</small>"The people worst hit often cannot ask at all. So someone else can ask for them, anyone can mark a village as cut off, and an area that stays silent inside a disaster is treated as a warning, not as good news."</div>
+  <div class="say"><small>Hand over, 5 seconds</small>"Shamoon will now show you one real request going through all five steps, on the real screens."</div>
+
+  <h2>What Shamoon shows after you <span>so your words match the screen</span></h2>
+  <ul>
+    <li><b>The real screens, one request:</b> a voice note on the Get help page, then the same request on the Admin page (what the AI understood, which checks passed, why this organisation was chosen), then the Organisations page where the helper accepts and sends a proof photo.</li>
+    <li><b>A hard-to-reach request:</b> "the road is under water" gets a "Hard to reach" label and goes only to an organisation with a boat.</li>
+    <li><b>A daughter abroad</b> reporting for her parents who have no phone.</li>
+    <li><b>The government page:</b> silent areas, the river forecast, and where to move supplies in advance.</li>
+  </ul>
+
+  <h2>Say this, not that</h2>
+  <div class="row">
+    <div class="yes"><b>True and safe to say</b><ul>
+      <li>It works for any language the AI model understands, and for any country</li>
+      <li>The five steps run end to end today, in a browser</li>
+      <li>The match is made by a rule, and it shows its reason</li>
+      <li>Public pages never show names, phone numbers or exact locations</li>
+      <li>It is non-profit, and built on free or low-cost tools</li></ul></div>
+    <div class="no"><b>Please avoid</b><ul>
+      <li>"We partner with Edhi, Alkhidmat..." They are examples with made-up stock, not partners</li>
+      <li>"Works on WhatsApp" or "works offline". WhatsApp is not connected yet</li>
+      <li>"We have data on all victims" or "the AI decides"</li>
+      <li>Accuracy numbers for voice. We have not measured them yet</li>
+      <li>"Money is collected". Pledges are a mock; no money moves</li></ul></div>
+  </div>
+
+  <h2>Words you may hear</h2>
+  <table>
+    <tr><th>Word</th><th>What it means here</th></tr>
+    <tr><td>Request (or "need")</td><td>One ask for help, from the first message to the delivery photo</td></tr>
+    <tr><td>Fixed rule</td><td>Ordinary written logic that always gives the same answer for the same input. Not AI</td></tr>
+    <tr><td>Flagged</td><td>The checks were not sure, so a human reviewer must approve or reject</td></tr>
+    <tr><td>Proof of delivery</td><td>The photo the helper uploads to close the job</td></tr>
+    <tr><td>Silent area</td><td>A place inside a known disaster from which no request has come</td></tr>
+    <tr><td>Pre-positioning</td><td>Moving boats and food close to a river before it floods</td></tr>
+    <tr><td>Demo data, simulation</td><td>Example requests and a test run. They are labelled on screen, and we say so</td></tr>
+  </table>
+  <p class="foot">If a question is about how something is built, pass it to Shamoon: "Shamoon built that part, he can show you."</p>
+</section>
+</body></html>
