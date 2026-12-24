@@ -6,7 +6,7 @@ export function PageHead({ title, sub, children }: { title: string; sub: string;
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
+        <h1 className="text-3xl tracking-tight sm:text-[2.6rem]">{title}</h1>
         <p className="mt-1 max-w-2xl text-gray-600">{sub}</p>
       </div>
       {children}
@@ -20,7 +20,6 @@ export function KeyGate({ error }: { error?: string }) {
   if (error !== "admin key required") return error ? <p className="card !border-red-200 text-sm text-red-800">We can&apos;t reach the server: {error}</p> : null;
   return (
     <form className="card mx-auto max-w-md text-center" onSubmit={(e) => { e.preventDefault(); localStorage.setItem("staffKey", key); location.reload(); }}>
-      <p aria-hidden className="text-4xl">🔑</p>
       <h2 className="mt-1 text-lg font-extrabold">Staff sign-in</h2>
       <p className="text-sm text-gray-600">This page is for authorised teams. Enter the staff key to continue.</p>
       <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Staff key" aria-label="Staff key" className="field mt-3" />
@@ -38,11 +37,23 @@ export function Where({ live = false }: { live?: boolean }) {
   const [msg, setMsg] = useState("");
   useEffect(() => {
     if (!on) return setPos(undefined);
-    if (!navigator.geolocation) return setMsg("This device can't share a location. Type your town instead.");
-    const id = navigator.geolocation.watchPosition(
-      (p) => { setPos({ lat: p.coords.latitude.toFixed(5), lng: p.coords.longitude.toFixed(5), acc: Math.round(p.coords.accuracy) }); setMsg(""); },
-      () => { setOn(false); setMsg("We couldn't read your location. Just type your town instead."); },
-      { enableHighAccuracy: true, maximumAge: 10_000 });
+    const stop = (why: string) => { setOn(false); setMsg(why + " Type your town instead."); };
+    if (!window.isSecureContext) return stop("Location only works on a secure (https) address or on localhost.");
+    if (!navigator.geolocation) return stop("This device can't share a location.");
+    let id = 0;
+    // Laptops have no GPS: if the precise request fails, ask once more for a rough fix (wifi based).
+    const watch = (precise: boolean) => {
+      id = navigator.geolocation.watchPosition(
+        (p) => { setPos({ lat: p.coords.latitude.toFixed(5), lng: p.coords.longitude.toFixed(5), acc: Math.round(p.coords.accuracy) }); setMsg(""); },
+        (e) => {
+          navigator.geolocation.clearWatch(id);
+          if (e.code === e.PERMISSION_DENIED) return stop("Location is blocked for this site. Allow it from the lock icon in the address bar, then press Use my location.");
+          if (precise) return watch(false);
+          stop("This device could not work out where it is (no GPS or location service).");
+        },
+        { enableHighAccuracy: precise, maximumAge: 10_000, timeout: precise ? 8_000 : 15_000 });
+    };
+    watch(true);
     return () => navigator.geolocation.clearWatch(id);
   }, [on]);
   return (
@@ -50,13 +61,13 @@ export function Where({ live = false }: { live?: boolean }) {
       <div className="flex gap-2">
         {on ? (
           <p role="status" className="flex-1 rounded-2xl bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800">
-            {pos ? <>📍 Live location on <span className="font-normal">(within {pos.acc} m)</span></> : "📍 Finding you…"}
+            {pos ? <>Live location on <span className="font-normal">(within {pos.acc} m)</span></> : "Finding you…"}
             <button type="button" onClick={() => setOn(false)} className="ml-2 font-normal underline">type a place instead</button>
           </p>
         ) : (
           <>
             <input name="place" placeholder="Town or area" aria-label="Where" className="field" />
-            <button type="button" onClick={() => setOn(true)} className="btn-soft shrink-0">📍 Use my location</button>
+            <button type="button" onClick={() => setOn(true)} className="btn-soft shrink-0">Use my location</button>
           </>
         )}
       </div>
@@ -111,9 +122,9 @@ export function Camera({ onChange, max = 3, label }: { onChange: (shots: Blob[])
           </span>
         ))}
         {stream ? (
-          <><button type="button" onClick={snap} className="btn !px-4 !py-2">📸 Take photo</button>
+          <><button type="button" onClick={snap} className="btn !px-4 !py-2">Take photo</button>
             <button type="button" onClick={close} className="text-xs text-gray-600 underline">close camera</button></>
-        ) : shots.length < max && <button type="button" onClick={open} className="btn-soft">📷 {label}</button>}
+        ) : shots.length < max && <button type="button" onClick={open} className="btn-soft">{label}</button>}
       </div>
       {msg && <p className="text-xs text-amber-700">{msg}</p>}
     </div>
@@ -146,11 +157,15 @@ export function Recorder({ onChange }: { onChange: (b: Blob | undefined) => void
   }
   const recording = state === "recording";
   return (
-    <div className="flex flex-col items-center gap-2 rounded-3xl bg-orange-50 p-6 text-center">
+    <div className="flex flex-col items-center gap-2 rounded-3xl border border-orange-200 bg-orange-50 p-6 text-center">
       <button type="button" onClick={recording ? () => rec.current?.stop() : start}
         aria-label={recording ? "Stop recording" : "Record a voice note"}
         className={`grid h-24 w-24 place-items-center rounded-full text-4xl text-white transition active:scale-95 ${recording ? "recording bg-red-600" : "bg-brand hover:bg-brand-dark"}`}>
-        <span aria-hidden>{recording ? "⏹" : "🎙️"}</span>
+        {recording ? <span aria-hidden className="h-7 w-7 rounded-sm bg-white" /> : (
+          <svg aria-hidden viewBox="0 0 24 24" className="h-10 w-10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+            <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+          </svg>
+        )}
       </button>
       <p className="font-bold" role="status">
         {recording ? "Listening… tap to stop" : state === "done" ? "Voice note ready" : "Tap and tell us what you need"}
@@ -166,7 +181,7 @@ export function Recorder({ onChange }: { onChange: (b: Blob | undefined) => void
 }
 
 type Track = { id: number; status: string; waiting: string | null; message: string; summary: string | null; area: string | null };
-const STEPS = [["📨", "Received"], ["🔎", "Checked"], ["🚚", "Help coming"], ["✅", "Delivered"]];
+const STEPS = ["Received", "Checked", "Help coming", "Delivered"];
 const STEP: Record<string, number> = { draft: 0, new: 0, flagged: 0, verified: 1, assigned: 2, delivered: 3 };
 
 /** The person's own view of their request, reached by a private code kept in this browser. */
@@ -190,13 +205,13 @@ export function Tracker({ code }: { code: string }) {
       {t.summary && <p className="text-sm font-semibold">{t.summary}</p>}
       <p className="text-xs text-gray-500">Request #{t.id}{t.area && ` · ${t.area}`}</p>
       <ol className="mt-3 flex items-start" aria-label="Progress">
-        {STEPS.map(([emoji, label], i) => {
+        {STEPS.map((label, i) => {
           const done = t.status !== "rejected" && i <= at;
           return (
             <li key={label} className="flex flex-1 flex-col items-center gap-1 text-center">
               <div className="flex w-full items-center">
                 <span className={`h-1 flex-1 rounded ${i === 0 ? "invisible" : done ? "bg-emerald-400" : "bg-orange-200"}`} />
-                <span aria-hidden className={`grid h-9 w-9 place-items-center rounded-full text-base ${done ? "bg-emerald-100 ring-2 ring-emerald-400" : "bg-white opacity-50"}`}>{emoji}</span>
+                <span aria-hidden className={`grid h-8 w-8 place-items-center rounded-full text-sm font-semibold ${done ? "bg-emerald-700 text-white" : "border border-orange-300 text-gray-500"}`}>{i + 1}</span>
                 <span className={`h-1 flex-1 rounded ${i === STEPS.length - 1 ? "invisible" : i < at ? "bg-emerald-400" : "bg-orange-200"}`} />
               </div>
               <span className={`text-[11px] font-semibold ${done ? "text-gray-800" : "text-gray-400"}`}>{label}</span>
@@ -232,10 +247,9 @@ export function NeedCard({ n, reload }: { n: Need; reload: () => void }) {
   }
   return (
     <article className="card flex gap-4">
-      <div aria-hidden className="hidden h-14 w-14 shrink-0 place-items-center rounded-2xl bg-orange-50 text-3xl sm:grid">{cat.emoji}</div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`chip ${s.soft}`}><span aria-hidden>{s.emoji}</span> {s.label}</span>
+          <span className={`chip ${s.soft}`}><span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: s.color }} /> {s.label}</span>
           <span className="chip bg-orange-50 text-gray-700">{cat.label}</span>
           {n.urgency >= 4 && <span className="chip bg-rose-50 text-rose-700">Urgent</span>}
           {(n.hard_to_reach || n.verification?.hard_to_reach) && <span className="chip bg-violet-50 text-violet-800">Hard to reach</span>}
@@ -243,7 +257,7 @@ export function NeedCard({ n, reload }: { n: Need; reload: () => void }) {
           <span className="ml-auto text-xs text-gray-400">#{n.id}</span>
         </div>
         <p className="mt-2 text-[17px] leading-snug font-bold">{n.summary_en}</p>
-        <p className="mt-1 text-sm text-gray-500">📍 {n.district} · 👥 {n.people_count} · {ago(n.created_at)}</p>
+        <p className="mt-1 text-sm text-gray-500">{n.district} · {n.people_count} {n.people_count === 1 ? "person" : "people"} · {ago(n.created_at)}</p>
         {!!n.checks?.length && (
           <p className="mt-2 flex flex-wrap gap-1.5">
             {n.checks.map((c) => (
@@ -255,7 +269,7 @@ export function NeedCard({ n, reload }: { n: Need; reload: () => void }) {
         )}
         {n.org_name && (
           <p className="mt-3 rounded-2xl bg-sky-50 px-3 py-2 text-sm">
-            🤝 <b>{n.org_name}</b> {n.status === "delivered" ? "delivered this." : "is on the way."}
+            <b>{n.org_name}</b> {n.status === "delivered" ? "delivered this." : "is on the way."}
           </p>
         )}
         {n.amount != null && (
@@ -284,11 +298,10 @@ export function NeedCard({ n, reload }: { n: Need; reload: () => void }) {
   );
 }
 
-export function Empty({ emoji, title, sub }: { emoji: string; title: string; sub: string }) {
+export function Empty({ title, sub }: { title: string; sub: string }) {
   return (
-    <div className="card text-center">
-      <p aria-hidden className="text-5xl">{emoji}</p>
-      <p className="mt-2 font-bold">{title}</p>
+    <div className="rounded-3xl bg-orange-50 py-8 text-center">
+      <p className="font-display text-lg font-bold">{title}</p>
       <p className="text-sm text-gray-500">{sub}</p>
     </div>
   );

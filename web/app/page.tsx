@@ -2,20 +2,19 @@
 import Link from "next/link";
 import { Need, Org, useApi } from "./lib";
 
-const ROLES = [
-  ["/help", "🙋", "I need help", "Say what you need in your own language. No form, no account.", "Ask for help"],
-  ["/give", "🎁", "I want to help", "Offer a room, a vehicle or supplies, or pledge for a patient's medicines.", "Give help"],
-  ["/ngo", "🤝", "Organisations", "Receive missions matched to your stock and close them with proof.", "Open missions"],
-  ["/gov", "🏛️", "Government bodies", "See unserved areas, flood forecasts and where to pre-position supplies.", "Open command view"],
-  ["/map", "🗺️", "Live map", "Requests, helpers and live disaster alerts around the world.", "Open the map"],
-  ["/feed", "📰", "Public feed", "Every verified request and what happened to it, with proof.", "Read the feed"],
+const ROLES = [["/help", "Report a need"], ["/give", "I want to help"], ["/ngo", "Organisations"], ["/gov", "Government"], ["/map", "Live map"], ["/feed", "Public feed"]];
+const STEPS = [["Ask", "The person"], ["Understand", "AI"], ["Check", "Fixed checks and AI"], ["Match", "A fixed rule, no AI"], ["Deliver", "The team, photo checked by AI"]];
+const CASE = [
+  ["09:14", "Understood: rescue, five people, Lahore"],
+  ["09:15", "Checked: inside a declared flood zone"],
+  ["09:15", "Matched: nearest team with a free boat"],
+  ["10:02", "Closed with a photo from the team"],
 ];
-const STEPS = [
-  ["🎙️", "Ask", "Voice, text or photo, in any language.", ""],
-  ["🧠", "Understand", "AI works out what, how many, how urgent, where.", "AI"],
-  ["🔎", "Verify", "Disaster alerts, photos and bills are checked.", "AI"],
-  ["🎯", "Match", "A fixed rule picks the nearest free helper.", "Rule"],
-  ["✅", "Deliver", "Closed with a proof photo that AI checks.", "AI"],
+const QUIET = [
+  ["Someone else can ask", "A neighbour, a relief team, or family abroad.", "/help"],
+  ["Anyone can mark an area", "For example, a village that is cut off.", "/map"],
+  ["Silence is a signal", "A disaster area with no requests gets a scout team.", "/gov"],
+  ["It waits for a signal", "Saved on the phone, sent when the connection returns.", "/help"],
 ];
 
 export default function Landing() {
@@ -29,112 +28,88 @@ export default function Landing() {
   ];
   return (
     <main>
-      <section className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-10 md:grid-cols-[1.2fr_1fr] md:py-16">
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pt-10 pb-12 md:grid-cols-[1.1fr_1fr] md:pt-16">
         <div>
-          <p className="chip bg-orange-100 text-brand-dark">A trust layer for welfare and disaster relief</p>
-          <h1 className="mt-4 text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-            Need help? <span className="text-brand">Just say it.</span>
+          <h1 className="text-[2.6rem] leading-[1.05] sm:text-6xl">
+            Report a need once.{" "}
+            <span className="relative inline-block text-brand">
+              We see it through.
+              <svg aria-hidden viewBox="0 0 120 12" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3 w-full" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                <path d="M3 8c18-6 30 4 46-1s28-5 40-1 18 2 28-2" />
+              </svg>
+            </span>
           </h1>
-          <p className="mt-4 max-w-xl text-lg text-gray-600">
-            AidNexus turns a voice note in any language into a verified request, matches it to the nearest helper, and follows it to proof of delivery.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/help" className="btn !px-7 !py-3.5 !text-base">I need help</Link>
+          <p className="mt-6 max-w-lg text-lg text-gray-700">Rescue, food, shelter, medicine or a lift to hospital. Anyone can report a need, in their own words, for themselves or for someone who cannot. Every request is checked, matched to the nearest helper who can get there, and followed until it is delivered.</p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link href="/help" className="btn !px-7 !py-3.5 !text-base">Report a need</Link>
             <Link href="/give" className="btn-soft !px-7 !py-3.5 !text-base">I want to help</Link>
           </div>
-          <p className="mt-4 text-sm text-gray-500">Free to use. No account. Personal details are never shown publicly.</p>
         </div>
-        <div className="card !p-6">
-          <div className="ml-auto max-w-[85%] rounded-3xl rounded-br-md bg-brand px-4 py-3 text-white">
-            <p className="text-sm opacity-80">🎙️ Voice note · 0:07</p>
-            <p className="font-bold" dir="auto">ہمارے گھر میں پانی آ گیا ہے، پانچ لوگ چھت پر ہیں</p>
-          </div>
-          <div className="mt-3 max-w-[90%] rounded-3xl rounded-bl-md bg-orange-50 px-4 py-3">
-            <p className="text-xs font-bold text-gray-500">UNDERSTOOD</p>
-            <p className="font-bold">Rescue · 5 people · urgent · Lahore</p>
-            <p className="mt-1 text-sm text-emerald-700">✓ inside a declared flood zone</p>
-          </div>
-          <div className="mt-3 max-w-[90%] rounded-3xl rounded-bl-md bg-sky-50 px-4 py-3">
-            <p className="font-bold">🚤 A boat team is on the way</p>
-            <p className="text-sm text-gray-600">Nearest team with a free boat, 12 km away</p>
-          </div>
-          <p className="mt-3 text-center text-xs text-gray-400">Illustration of one request</p>
-        </div>
+        <figure className="rounded-3xl bg-orange-50 p-6 sm:p-8">
+          <blockquote className="rounded-2xl bg-white p-5 shadow-sm">
+            <p dir="rtl" lang="ur" className="font-urdu text-xl leading-[2.4]">ہمارے گھر میں پانی آ گیا ہے، پانچ لوگ چھت پر ہیں</p>
+            <p className="text-[15px] text-gray-700">&ldquo;Water has come into our house. Five of us are on the roof.&rdquo;</p>
+          </blockquote>
+          <ol className="mt-5 ml-2 space-y-3.5 border-l-2 border-orange-200 pl-5">
+            {CASE.map(([time, what]) => (
+              <li key={what} className="relative text-[15px]">
+                <span aria-hidden className="absolute top-1.5 -left-[27px] h-3 w-3 rounded-full bg-brand ring-4 ring-orange-50" />
+                <span className="font-semibold">{what}</span> <span className="text-gray-500 tabular-nums">· {time}</span>
+              </li>
+            ))}
+          </ol>
+          <figcaption className="mt-4 text-xs text-gray-500">An illustration, not a real case.</figcaption>
+        </figure>
       </section>
 
-      <section className="border-y border-orange-100 bg-white">
-        <dl className="mx-auto grid max-w-7xl grid-cols-2 gap-4 px-4 py-6 text-center md:grid-cols-4">
+      <section className="mx-auto max-w-6xl px-5">
+        <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {stats.map(([v, label]) => (
-            <div key={label as string}>
-              <dd className="text-3xl font-extrabold text-brand">{v ?? "–"}</dd>
+            <div key={label as string} className="rounded-2xl bg-white px-5 py-4">
+              <dd className="font-display text-4xl font-bold text-brand tabular-nums">{v ?? "–"}</dd>
               <dt className="text-sm text-gray-600">{label}</dt>
             </div>
           ))}
         </dl>
-        <p className="pb-3 text-center text-xs text-gray-400">Live from this demo. Organisations are listed with illustrative stock and are not partners.</p>
+        <p className="mt-2 text-xs text-gray-500">Live from this demo. Organisations shown are not partners.</p>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12">
-        <h2 className="text-2xl font-extrabold sm:text-3xl">Where do you want to go?</h2>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {ROLES.map(([href, emoji, title, text, cta]) => (
-            <Link key={href} href={href} className="card group transition hover:-translate-y-0.5 hover:border-brand">
-              <span aria-hidden className="grid h-12 w-12 place-items-center rounded-2xl bg-orange-50 text-2xl">{emoji}</span>
-              <h3 className="mt-3 text-lg font-extrabold">{title}</h3>
-              <p className="mt-1 text-sm text-gray-600">{text}</p>
-              <p className="mt-3 text-sm font-bold text-brand">{cta} →</p>
-            </Link>
+      <section className="mx-auto max-w-6xl px-5 py-14">
+        <h2 className="text-3xl sm:text-4xl">How it works</h2>
+        <ol className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {STEPS.map(([title, who], i) => (
+            <li key={title} className="rounded-2xl bg-white p-5">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-orange-100 font-display font-bold text-brand-dark">{i + 1}</span>
+              <h3 className="mt-3 text-xl">{title}</h3>
+              <p className="mt-0.5 text-sm text-gray-600">{who}</p>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
-      <section className="bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-12">
-          <h2 className="text-2xl font-extrabold sm:text-3xl">How it works</h2>
-          <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {STEPS.map(([emoji, title, text, tag], i) => (
-              <li key={title} className="rounded-3xl border border-orange-100 bg-cream p-4">
-                <div className="flex items-center justify-between">
-                  <span aria-hidden className="text-3xl">{emoji}</span>
-                  {tag && <span className={`chip ${tag === "AI" ? "bg-violet-100 text-violet-900" : "bg-emerald-100 text-emerald-900"}`}>{tag}</span>}
-                </div>
-                <h3 className="mt-2 font-extrabold">{i + 1}. {title}</h3>
-                <p className="text-sm text-gray-600">{text}</p>
-              </li>
+      <section className="bg-orange-50">
+        <div className="mx-auto max-w-6xl px-5 py-14">
+          <h2 className="text-3xl sm:text-4xl">No internet? No phone?</h2>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {QUIET.map(([title, text, href]) => (
+              <Link key={title} href={href} className="rounded-2xl bg-white p-5 transition hover:-translate-y-0.5">
+                <h3 className="text-lg">{title}</h3>
+                <p className="mt-1 text-sm text-gray-600">{text}</p>
+              </Link>
             ))}
-          </ol>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            <div className="rounded-3xl bg-violet-50 p-5"><h3 className="font-extrabold">AI understands</h3><p className="mt-1 text-sm text-gray-700">It reads speech, photos, prescriptions and bills, writes a brief for the team going out, and checks the proof photo.</p></div>
-            <div className="rounded-3xl bg-emerald-50 p-5"><h3 className="font-extrabold">Rules decide</h3><p className="mt-1 text-sm text-gray-700">Who gets assigned is a plain score anyone can audit. Every decision is logged with its reason.</p></div>
-            <div className="rounded-3xl bg-amber-50 p-5"><h3 className="font-extrabold">People review</h3><p className="mt-1 text-sm text-gray-700">Doubtful or high-value cases go to a person. Money goes to the vendor, never through the platform.</p></div>
           </div>
+          <p className="mt-4 text-sm text-gray-600"><b>Planned with government partners, not built:</b> satellite flood maps, a missed-call line, cell-broadcast alerts, mesh radio.</p>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12">
-        <h2 className="text-2xl font-extrabold sm:text-3xl">No internet? No phone?</h2>
-        <p className="mt-1 max-w-2xl text-gray-600">The people worst hit are often the ones who cannot ask. So AidNexus does not wait for them to.</p>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[["Someone else can ask", "A neighbour, a passing team, or a relative in another country can report for people who cannot.", "/help"],
-            ["Anyone can mark an area", "Mark a village as cut off. Several marks from different people raise its priority.", "/map"],
-            ["Silence is a signal", "An area inside a known disaster that sends no requests is listed for a scout team.", "/gov"],
-            ["It waits for a signal", "A request typed with no connection is kept on the phone and sends itself later.", "/help"]].map(([title, text, href]) => (
-            <Link key={title} href={href} className="card transition hover:border-brand">
-              <h3 className="font-extrabold">{title}</h3>
-              <p className="mt-1 text-sm text-gray-600">{text}</p>
-            </Link>
+      <section className="mx-auto max-w-6xl px-5 py-14">
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+          {ROLES.map(([href, title]) => (
+            <li key={href}><Link href={href} className="btn-soft w-full !py-3">{title} <span aria-hidden className="text-brand">→</span></Link></li>
           ))}
-        </div>
-        <div className="mt-4 rounded-3xl border border-dashed border-orange-300 p-5">
-          <p className="chip bg-amber-100 text-amber-900">Planned with government partners, not built</p>
-          <p className="mt-2 text-sm text-gray-700">Satellite radar images to map flooded and damaged areas with no one on the ground · a missed-call and voice-menu line for basic phones · cell-broadcast alerts through telecom operators · mesh radio relays carried by relief teams where every network is down.</p>
-        </div>
+        </ul>
+        <p className="mt-8 text-sm text-gray-500">AidNexus · HackX 2026 · non-profit, no fees. In immediate danger, also call your local emergency number.</p>
       </section>
-
-      <footer className="mx-auto max-w-7xl px-4 py-8 text-sm text-gray-500">
-        <p><b className="text-gray-700">AidNexus</b> · built for HackX 2026 · non-profit: no fees, no ads.</p>
-        <p className="mt-1">In immediate danger, also contact your local emergency services.</p>
-      </footer>
     </main>
   );
 }

@@ -12,7 +12,7 @@ export default function Feed() {
   const list = (needs ?? []).filter((n) => (cat === "all" || n.category === cat)
     && (show === "all" || (show === "delivered") === (n.status === "delivered")));
   const delivered = needs?.filter((n) => n.status === "delivered").length ?? 0;
-  const pill = (on: boolean) => `shrink-0 rounded-full px-3.5 py-1.5 text-sm font-bold transition ${on ? "bg-brand text-white" : "bg-white text-gray-700 hover:bg-orange-100"}`;
+  const pill = (on: boolean) => `shrink-0 rounded-xl border px-3 py-1.5 text-sm font-semibold transition ${on ? "border-brand bg-brand text-white" : "border-orange-300 text-gray-700 hover:bg-orange-50"}`;
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6">
       <PageHead title="Verified requests" sub="Every request here has been checked. Only the area is shown, never personal details.">
@@ -21,7 +21,7 @@ export default function Feed() {
       <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Filter by kind">
         <button onClick={() => setCat("all")} aria-pressed={cat === "all"} className={pill(cat === "all")}>All kinds</button>
         {Object.entries(CATEGORY).map(([k, c]) => (
-          <button key={k} onClick={() => setCat(k)} aria-pressed={cat === k} className={pill(cat === k)}><span aria-hidden>{c.emoji}</span> {c.label}</button>
+          <button key={k} onClick={() => setCat(k)} aria-pressed={cat === k} className={pill(cat === k)}>{c.label}</button>
         ))}
       </div>
       <div className="mb-4 flex gap-1.5" role="group" aria-label="Filter by progress">
@@ -29,7 +29,7 @@ export default function Feed() {
       </div>
       <div className="space-y-3">
         {error && <p className="card !border-red-200 text-sm text-red-800">We can&apos;t reach the server right now: {error}</p>}
-        {needs && list.length === 0 && <Empty emoji="🌤️" title="Nothing here right now" sub="Verified requests appear here as they come in." />}
+        {needs && list.length === 0 && <Empty title="Nothing here right now" sub="Verified requests appear here as they come in." />}
         {list.map((n) => <NeedCard key={n.id} n={n} reload={reload} />)}
       </div>
     </main>

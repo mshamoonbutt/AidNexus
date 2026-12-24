@@ -42,7 +42,7 @@ export default function PublicMap() {
               </div>
               <p className="mt-2 font-bold">{need.summary_en}</p>
               <p className="text-sm text-gray-500">{CATEGORY[need.category ?? "other"]?.label} · {need.district} · {ago(need.created_at)}</p>
-              {need.org_name && <p className="mt-2 text-sm">🤝 <b>{need.org_name}</b></p>}
+              {need.org_name && <p className="mt-2 text-sm"><b>{need.org_name}</b></p>}
             </section>
           )}
           <form onSubmit={mark} className="card space-y-2 !border-violet-200 !p-4">
@@ -80,7 +80,7 @@ export default function PublicMap() {
               {open.slice(0, 8).map((n) => (
                 <li key={n.id}>
                   <button onClick={() => { setSel(n.id); if (n.area_lat != null && n.area_lng != null) setView([n.area_lat, n.area_lng, 8]); }} className="text-left hover:underline">
-                    <span aria-hidden>{CATEGORY[n.category ?? "other"]?.emoji}</span> {n.district}
+                    {CATEGORY[n.category ?? "other"]?.label} · {n.district}
                   </button>
                 </li>
               ))}

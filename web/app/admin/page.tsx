@@ -54,7 +54,7 @@ export default function Admin() {
         <div className="space-y-6">
           <section>
             <h2 className="mb-2 text-xl font-extrabold">Needs a human decision <span className="chip bg-amber-100 text-amber-900">{flagged.length}</span></h2>
-            {flagged.length === 0 && <Empty emoji="👌" title="Nothing to review" sub="Doubtful or high-value requests appear here." />}
+            {flagged.length === 0 && <Empty title="Nothing to review" sub="Doubtful or high-value requests appear here." />}
             <div className="space-y-3">
               {flagged.map((n) => (
                 <article key={n.id} className="card !border-amber-200">

@@ -55,19 +55,19 @@ export const ago = (t: number) => {
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
 
-export const STATUS: Record<string, { label: string; emoji: string; color: string; soft: string }> = {
-  new: { label: "Received", emoji: "📨", color: "#6b7280", soft: "bg-gray-100 text-gray-700" },
-  flagged: { label: "Being checked", emoji: "🔎", color: "#d97706", soft: "bg-amber-100 text-amber-900" },
-  verified: { label: "Waiting for help", emoji: "⏳", color: "#dc2626", soft: "bg-rose-100 text-rose-800" },
-  assigned: { label: "Help is coming", emoji: "🚚", color: "#2563eb", soft: "bg-sky-100 text-sky-900" },
-  delivered: { label: "Delivered", emoji: "✅", color: "#16a34a", soft: "bg-emerald-100 text-emerald-900" },
-  rejected: { label: "Not confirmed", emoji: "✋", color: "#9ca3af", soft: "bg-gray-100 text-gray-600" },
+export const STATUS: Record<string, { label: string; color: string; soft: string }> = {
+  new: { label: "Received", color: "#6b7280", soft: "bg-gray-100 text-gray-700" },
+  flagged: { label: "Being checked", color: "#d97706", soft: "bg-amber-100 text-amber-900" },
+  verified: { label: "Waiting for help", color: "#dc2626", soft: "bg-rose-100 text-rose-800" },
+  assigned: { label: "Help is coming", color: "#2563eb", soft: "bg-sky-100 text-sky-900" },
+  delivered: { label: "Delivered", color: "#16a34a", soft: "bg-emerald-100 text-emerald-900" },
+  rejected: { label: "Not confirmed", color: "#9ca3af", soft: "bg-gray-100 text-gray-600" },
 };
 
-export const CATEGORY: Record<string, { label: string; emoji: string }> = {
-  rescue: { label: "Rescue", emoji: "🚤" }, shelter: { label: "Shelter", emoji: "🏠" },
-  food: { label: "Food & water", emoji: "🍲" }, medical: { label: "Medical", emoji: "💊" },
-  transport: { label: "Transport", emoji: "🚐" }, other: { label: "Other", emoji: "🤲" },
+export const CATEGORY: Record<string, { label: string }> = {
+  rescue: { label: "Rescue", }, shelter: { label: "Shelter", },
+  food: { label: "Food & water", }, medical: { label: "Medical", },
+  transport: { label: "Transport", }, other: { label: "Other", },
 };
 
 export const KIND: Record<string, string> = {

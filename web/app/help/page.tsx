@@ -68,14 +68,14 @@ export default function Help() {
   const WHO = [["self", "For myself"], ["onsite", "For people I am with or near"], ["relative", "For family far away"]];
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-6">
-      <PageHead title="Tell us what you need" sub="Speak or type in your own language. We check it, find the nearest helper, and show you each step." />
+      <PageHead title="Report a need" sub="Anyone can report: for yourself, for people near you, or for family far away. Speak or type in your own language." />
       <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
         <form onSubmit={send} className="card space-y-3">
           <fieldset>
             <legend className="mb-1.5 text-sm font-bold">Who needs help?</legend>
             <div className="flex flex-wrap gap-1.5">
               {WHO.map(([k, label]) => (
-                <label key={k} className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-bold transition ${who === k ? "border-brand bg-brand text-white" : "border-orange-200 bg-white text-gray-700"}`}>
+                <label key={k} className={`cursor-pointer rounded-xl border px-3.5 py-1.5 text-sm font-bold transition ${who === k ? "border-brand bg-brand text-white" : "border-orange-200 bg-white text-gray-700"}`}>
                   <input type="radio" name="reporter" value={k} checked={who === k} onChange={() => setWho(k)} className="sr-only" />{label}
                 </label>
               ))}
@@ -86,17 +86,17 @@ export default function Help() {
           <textarea name="text" rows={3} placeholder="…or type it here, in any language" aria-label="What you need" className="field" />
           <Camera key={round} label="Take a photo if you can (damage, prescription, bill)" onChange={(p) => { photos.current = p; }} />
           <Where key={who} live={who !== "relative"} />
-          <button className="btn w-full !py-3.5 !text-base">Ask for help</button>
+          <button className="btn w-full !py-3.5 !text-base">Send report</button>
           {note && <p role="status" className="rounded-2xl bg-orange-50 px-4 py-2 text-center text-sm font-semibold">{note}</p>}
           {queued > 0 && <p className="rounded-2xl bg-amber-100 px-4 py-2 text-center text-sm font-semibold text-amber-900">{queued} request{queued > 1 ? "s" : ""} saved on this phone, waiting for a connection.</p>}
-          <p className="text-center text-xs text-gray-500">🔒 Your name, number and exact location are never shown publicly.</p>
+          <p className="text-center text-xs text-gray-500">Your name, number and exact location are never shown publicly.</p>
         </form>
         <div className="space-y-4">
           <section className="card space-y-3 !border-emerald-200">
-            <h2 className="text-lg font-extrabold">Your requests</h2>
-            {mine.length === 0 && <p className="text-sm text-gray-500">Nothing yet. After you ask, you can follow your request here.</p>}
+            <h2 className="text-lg font-extrabold">Your reports</h2>
+            {mine.length === 0 && <p className="text-sm text-gray-500">Nothing yet. After you report, you can follow it here.</p>}
             {mine.map((code) => <Tracker key={code} code={code} />)}
-            {mine.length > 0 && <p className="text-xs text-gray-500">🔒 Only this device can see these.</p>}
+            {mine.length > 0 && <p className="text-xs text-gray-500">Only this device can see these.</p>}
           </section>
           <section className="card">
             <h2 className="text-lg font-extrabold">What happens next</h2>

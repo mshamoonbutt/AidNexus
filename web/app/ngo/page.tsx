@@ -8,7 +8,7 @@ type Mission = {
   urgency: number; people_count: number; lat: number; lng: number; district: string; brief: string | null;
 };
 
-const btn = "rounded-full border px-4 py-2 text-sm font-bold transition active:scale-95 disabled:opacity-50";
+const btn = "rounded-xl border px-4 py-2 text-sm font-bold transition active:scale-95 disabled:opacity-50";
 
 function MissionCard({ m, reload }: { m: Mission; reload: () => void }) {
   const [msg, setMsg] = useState("");
@@ -40,11 +40,11 @@ function MissionCard({ m, reload }: { m: Mission; reload: () => void }) {
       <p className="mt-1 text-xs text-gray-500">Why you: {m.reason}</p>
       {open && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <a href={`https://maps.google.com/?q=${m.lat},${m.lng}`} target="_blank" rel="noreferrer" className={btn + " border-orange-200 bg-white hover:bg-orange-50"}>📍 Open location</a>
+          <a href={`https://maps.google.com/?q=${m.lat},${m.lng}`} target="_blank" rel="noreferrer" className={btn + " border-orange-200 bg-white hover:bg-orange-50"}>Open location</a>
           {m.status === "offered" && <button onClick={() => act("accept")} className={btn + " border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700"}>✓ Accept</button>}
           <button onClick={() => act("decline")} className={btn + " border-orange-200 bg-white hover:bg-orange-50"}>Decline</button>
           <Camera max={1} label="Take proof photo" onChange={(p) => { proof.current = p[0]; }} />
-          <button onClick={() => act("done")} className={btn + " border-brand bg-brand text-white hover:bg-brand-dark"}>✅ Mark delivered</button>
+          <button onClick={() => act("done")} className={btn + " border-brand bg-brand text-white hover:bg-brand-dark"}>Mark delivered</button>
         </div>
       )}
       {msg && <p role="status" className="mt-2 text-sm text-gray-700">{msg}</p>}
@@ -87,7 +87,7 @@ export default function Portal() {
           </section>
           <h2 className="text-xl font-extrabold">Missions</h2>
           <KeyGate error={mErr} />
-          {missions?.length === 0 && <div className="card text-center"><p aria-hidden className="text-5xl">☕</p><p className="mt-2 font-bold">No missions yet</p><p className="text-sm text-gray-500">New ones appear here as soon as you are matched.</p></div>}
+          {missions?.length === 0 && <div className="card text-center"><p className="mt-2 font-bold">No missions yet</p><p className="text-sm text-gray-500">New ones appear here as soon as you are matched.</p></div>}
           {missions?.map((m) => <MissionCard key={m.id} m={m} reload={reload} />)}
         </>
       )}

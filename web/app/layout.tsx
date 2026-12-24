@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { Nunito } from "next/font/google";
+import { Bricolage_Grotesque, Figtree, Noto_Nastaliq_Urdu } from "next/font/google";
 import "./globals.css";
 import Nav from "./nav";
 
-const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"] });
+const body = Figtree({ variable: "--font-body", subsets: ["latin"] });
+const head = Bricolage_Grotesque({ variable: "--font-head", subsets: ["latin"] });
+const nastaliq = Noto_Nastaliq_Urdu({ variable: "--font-nastaliq", subsets: ["arabic"], weight: "500" });
 
 export const metadata: Metadata = {
   title: "AidNexus",
@@ -14,7 +16,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${nunito.variable} h-full antialiased`}
+      className={`${body.variable} ${head.variable} ${nastaliq.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">
         <Nav />

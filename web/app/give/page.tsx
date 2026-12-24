@@ -30,7 +30,7 @@ export default function Give() {
       <div className="grid gap-6 lg:grid-cols-[24rem_1fr]">
         <aside className="space-y-4">
           <form onSubmit={offer} className="card space-y-3">
-            <h2 className="text-lg font-extrabold">🎁 Offer a room, vehicle or supplies</h2>
+            <h2 className="text-lg font-extrabold">Offer a room, vehicle or supplies</h2>
             <input name="name" required placeholder="Your name" aria-label="Your name" className="field" />
             <div className="flex gap-2">
               <select name="kind" aria-label="What you can offer" className="field">
@@ -71,7 +71,7 @@ export default function Give() {
         <section className="space-y-3">
           <h2 className="text-xl font-extrabold">Verified bills you can cover</h2>
           <p className="text-sm text-gray-600">Each prescription and bill was read and compared before it appears here. Payment goes to the pharmacy, never to the person.</p>
-          {fund.length === 0 && <Empty emoji="💊" title="Nothing waiting for funding" sub="Verified medical requests with a bill appear here." />}
+          {fund.length === 0 && <Empty title="Nothing waiting for funding" sub="Verified medical requests with a bill appear here." />}
           {fund.map((n) => <NeedCard key={n.id} n={n} reload={reload} />)}
           <p className="text-sm">Want to see everything? <Link href="/feed" className="font-bold text-brand underline">Open the full feed</Link></p>
         </section>
