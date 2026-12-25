@@ -100,7 +100,8 @@ async def read_uploads(files):
 NEED_SQL = """
 SELECT n.*, a.id AS assignment_id, a.reason, a.status AS assignment_status, o.name AS org_name,
   (SELECT COUNT(*) FROM assignments WHERE need_id=n.id AND status='offered') AS alerted,
-  (SELECT id FROM media WHERE need_id=n.id AND kind='proof' ORDER BY id DESC LIMIT 1) AS proof_id
+  (SELECT id FROM media WHERE need_id=n.id AND kind='proof' ORDER BY id DESC LIMIT 1) AS proof_id,
+  (SELECT id FROM media WHERE need_id=n.id AND kind='need' AND mime LIKE 'image/%' ORDER BY id LIMIT 1) AS photo_id
 FROM needs n
 LEFT JOIN assignments a ON a.id = (SELECT MAX(id) FROM assignments WHERE need_id=n.id
                                    AND status IN ('accepted','done'))
@@ -254,8 +255,8 @@ def media(media_id: int, x_admin_key: str = Header(default="")):
 
 @app.get("/api/zones")
 def zones():
-    """Where a crisis is known: zones an authority declared, plus live worldwide disaster alerts."""
-    return {"declared": geo.load("zones.geojson"), "live": geo.live_events()}
+    """Where a crisis is known: areas reported by a named source, plus live worldwide disaster alerts."""
+    return {"declared": geo.load("zones.geojson"), "live": geo.live_events(), "live_checked": geo.live_checked()}
 
 
 @app.get("/api/risk")
@@ -379,7 +380,7 @@ def silent():
             lat = sum(pt[1] for pt in ring[:-1]) / (len(ring) - 1)
             lng = sum(pt[0] for pt in ring[:-1]) / (len(ring) - 1)
             out.append({"name": f["properties"]["name"], "lat": lat, "lng": lng,
-                        "why": f"declared {f['properties']['type']} zone, no requests received"})
+                        "why": f"reported {f['properties']['type']} area ({f['properties']['source']}), no requests received"})
     for e in geo.live_events():
         if not any(geo.km(e["lat"], e["lng"], p["lat"], p["lng"]) <= e["radius_km"] for p in pins):
             out.append({"name": e["name"], "lat": e["lat"], "lng": e["lng"],

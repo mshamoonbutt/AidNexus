@@ -1,15 +1,40 @@
 "use client";
-import { useState } from "react";
-import { CATEGORY, country, KIND, Need, Org, STATUS, ago, api, useApi } from "../lib";
+import { useEffect, useState } from "react";
+import { API, CATEGORY, country, KIND, Need, Org, STATUS, ago, api, staffKey, useApi } from "../lib";
 import { Empty, KeyGate, PageHead } from "../parts";
 
 type Event = { id: number; at: number; actor: string; type: string; detail: string };
+
+/** The photo sent with a request is staff only, so it is fetched with the key instead of a plain link. */
+function Photo({ id, label }: { id: number; label: string }) {
+  const [src, setSrc] = useState<string>();
+  useEffect(() => {
+    let url = "";
+    let gone = false;
+    fetch(`${API}/api/media/${id}`, { headers: { "X-Admin-Key": staffKey() } }).then((r) => (r.ok ? r.blob() : null))
+      .then((b) => { if (b && !gone) setSrc((url = URL.createObjectURL(b))); }).catch(() => {});
+    return () => { gone = true; URL.revokeObjectURL(url); };
+  }, [id]);
+  return (
+    <figure>
+      <figcaption className="text-xs font-bold text-gray-500">{label}</figcaption>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {src ? <img src={src} alt={label} className="mt-1 w-full rounded-2xl border border-orange-100" /> : <p className="mt-1 text-xs text-gray-500">Loading photo…</p>}
+    </figure>
+  );
+}
 
 function Detail({ n }: { n: Need }) {
   const { data: events } = useApi<Event[]>(`/api/needs/${n.id}/events`);
   return (
     <div className="mt-3 space-y-2 border-t border-orange-100 pt-3 text-sm">
       {n.original_text && <p className="rounded-2xl bg-gray-50 p-3 text-sm" dir="auto"><span className="block text-xs font-bold text-gray-500">What the person said ({n.language})</span>{n.original_text}</p>}
+      {(n.photo_id || n.proof_id) && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {n.photo_id && <Photo id={n.photo_id} label="Photo sent with the request" />}
+          {n.proof_id && <Photo id={n.proof_id} label="Proof of delivery" />}
+        </div>
+      )}
       {n.verification && (
         <ul className="space-y-0.5 text-xs">
           {n.verification.checks.map((c) => (

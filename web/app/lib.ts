@@ -7,7 +7,7 @@ export type Check = { name: string; pass: boolean; detail?: string };
 export type Need = {
   id: number; created_at: number; category: string | null; summary_en: string | null;
   district: string | null; country?: string | null; urgency: number; people_count: number; alerted: number; hazard?: string | null; status: string; org_name: string | null; reason: string | null;
-  proof_id: number | null; score?: number | null; checks?: Check[]; demo?: boolean; scenario?: string | null; hard_to_reach?: boolean;
+  proof_id: number | null; photo_id?: number | null; score?: number | null; checks?: Check[]; demo?: boolean; scenario?: string | null; hard_to_reach?: boolean;
   area_lat?: number | null; area_lng?: number | null; // public, rounded to about 11 km
   // staff only
   lat?: number; lng?: number; original_text?: string; language?: string | null;
