@@ -196,6 +196,50 @@ export function Recorder({ onChange }: { onChange: (b: Blob | undefined) => void
   );
 }
 
+const SIGNS = [
+  ["Flood water", "M3 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 13c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 18c2-2 4-2 6 0s4 2 6 0 4-2 6 0"],
+  ["Fire", "M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2.5 1.5-4 2.5-5 .3 2 1.2 3 2 3 1.5-2-.5-5 1.5-9z"],
+  ["Trapped", "M3 21h18M5 21V10l7-6 7 6v11M12 4l-2 5 4 3-3 4 2 5"],
+  ["Hurt or sick", "M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"],
+  ["No food or water", "M4 12h16a8 8 0 0 1-16 0zM9 9c0-2 2-2 2-5M14 9c0-2 2-2 2-5"],
+  ["No shelter", "M12 4 3 20h18zM12 12l-4 8M12 12l4 8"],
+];
+
+/** For people who cannot speak or write: tapped pictures become the text of the request. The words are
+ *  read from the buttons, so they come out in the language the page is shown in. */
+export function Signs({ onChange }: { onChange: (text: string) => void }) {
+  const [on, setOn] = useState<number[]>([]);
+  const [people, setPeople] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  function set(next: number[], n: number) {
+    setOn(next);
+    setPeople(n);
+    const word = (k: string | number) => root.current?.querySelector(`[data-word="${k}"]`)?.textContent ?? "";
+    onChange([...next.map(word), ...(n ? [`${word("people")}: ${n}`] : [])].join(", "));
+  }
+  const step = "grid h-10 w-10 place-items-center rounded-xl border border-orange-200 bg-white text-xl font-bold disabled:opacity-40";
+  return (
+    <div ref={root} role="group" aria-label="Or tap what is wrong" className="space-y-2">
+      <p className="text-sm font-bold">Or tap what is wrong</p>
+      <div className="grid grid-cols-3 gap-2">
+        {SIGNS.map(([label, path], i) => (
+          <button key={label} type="button" aria-pressed={on.includes(i)} onClick={() => set(on.includes(i) ? on.filter((x) => x !== i) : [...on, i], people)}
+            className={`flex flex-col items-center gap-1 rounded-2xl border p-3 text-center text-xs font-bold transition active:scale-95 ${on.includes(i) ? "border-brand bg-brand text-white" : "border-orange-200 bg-white text-gray-700 hover:bg-orange-50"}`}>
+            <svg aria-hidden viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>
+            <span data-word={i}>{label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center gap-3 text-sm font-bold">
+        <span data-word="people">How many people</span>
+        <button type="button" aria-label="One less" disabled={!people} onClick={() => set(on, people - 1)} className={`${step} ms-auto`}>−</button>
+        <output className="w-6 text-center text-lg tabular-nums">{people || "?"}</output>
+        <button type="button" aria-label="One more" disabled={people >= 99} onClick={() => set(on, people + 1)} className={step}>+</button>
+      </div>
+    </div>
+  );
+}
+
 type Track = { id: number; status: string; waiting: string | null; message: string; summary: string | null; area: string | null };
 const STEPS = ["Received", "Checked", "Help coming", "Delivered"];
 const STEP: Record<string, number> = { draft: 0, new: 0, flagged: 0, verified: 1, assigned: 2, delivered: 3 };

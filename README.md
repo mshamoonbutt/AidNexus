@@ -2,7 +2,7 @@
 
 **Report a need once. We see it through.**
 
-Say what you need in your own language. AI reads it, every team that can help is alerted at the same
+Speak, type or tap pictures, in your own language. AI reads it, every team that can help is alerted at the same
 moment, the first to accept goes, and everyone can see the photo that proves help arrived.
 
 **[Open the live site](https://aid-nexus-opal.vercel.app)** · HackX 2026 (SPADES, LUMS), AI for social welfare ·
