@@ -81,7 +81,7 @@ export default function PublicMap() {
             <ul className="mt-1 space-y-1.5 text-sm">
               {areas?.slice(0, 6).map((a) => (
                 <li key={a.id}>
-                  <button onClick={() => setView([a.lat, a.lng, 8])} className="text-left hover:underline">{a.place}</button>
+                  <button onClick={() => setView([a.lat, a.lng, 8])} className="text-start hover:underline">{a.place}</button>
                   <span className="block text-xs text-gray-500">{AREA[a.kind]} · {a.confirmed ? "confirmed" : "not confirmed"} · {ago(a.created_at)}{a.demo && " · demo data"}</span>
                 </li>
               ))}
@@ -93,7 +93,7 @@ export default function PublicMap() {
             <ul className="mt-1 space-y-1.5 text-sm">
               {open.slice(0, 8).map((n) => (
                 <li key={n.id}>
-                  <button onClick={() => { setSel(n.id); if (n.area_lat != null && n.area_lng != null) setView([n.area_lat, n.area_lng, 8]); }} className="text-left hover:underline">
+                  <button onClick={() => { setSel(n.id); if (n.area_lat != null && n.area_lng != null) setView([n.area_lat, n.area_lng, 8]); }} className="text-start hover:underline">
                     {CATEGORY[n.category ?? "other"]?.label} · {n.district}
                   </button>
                 </li>
@@ -106,10 +106,10 @@ export default function PublicMap() {
             <ul className="mt-1 space-y-1 text-sm">
               {live.map((e) => (
                 <li key={e.name + e.lat}>
-                  <button onClick={() => setView([e.lat, e.lng, 6])} className="text-left hover:underline">
-                    <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: e.alert === "Red" ? "#b91c1c" : "#ea580c" }} />{e.name}
+                  <button onClick={() => setView([e.lat, e.lng, 6])} className="text-start hover:underline">
+                    <span className="me-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: e.alert === "Red" ? "#b91c1c" : "#ea580c" }} />{e.name}
                   </button>
-                  <span className="block pl-4 text-xs text-gray-500">{e.from} {e.url && <a data-keep href={e.url} target="_blank" rel="noreferrer" className="underline">GDACS report</a>}</span>
+                  <span className="block ps-4 text-xs text-gray-500">{e.from} {e.url && <a href={e.url} target="_blank" rel="noreferrer" className="underline">GDACS report</a>}</span>
                 </li>
               ))}
             </ul>

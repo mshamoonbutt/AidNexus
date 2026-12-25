@@ -27,6 +27,7 @@ export default function WorldMap({ needs, orgs, areas, risk, view, me, approx, o
 
   useEffect(() => {
     let dead = false;
+    let timer: ReturnType<typeof setInterval>;
     import("leaflet").then(async (mod) => {
       const L = mod.default ?? mod;
       if (dead || !el.current) return;
@@ -36,8 +37,10 @@ export default function WorldMap({ needs, orgs, areas, risk, view, me, approx, o
       const layers = Object.fromEntries(["zones", "areas", "orgs", "risk", "needs", "me"].map((k) => [k, L.layerGroup().addTo(m)]));
       map.current = { L, map: m, layers };
       setReady(true);
+      const load = async () => {
       const zones = await api("/api/zones").catch(() => null);
       if (!zones || dead) return;
+      layers.zones.clearLayers();
       L.geoJSON(zones.declared, {
         style: (f) => ({ color: HAZARD[f?.properties.type]?.color ?? "#0ea5e9", weight: 1, fillOpacity: 0.12 }),
         onEachFeature: (f, layer) => layer.bindTooltip(`${f.properties.name}: ${f.properties.type}, ${f.properties.when}. Source: ${f.properties.source}. Outline approximate.`),
@@ -52,8 +55,11 @@ export default function WorldMap({ needs, orgs, areas, risk, view, me, approx, o
           ({ ...f.properties, lat: middle(f.geometry.coordinates[0], 1), lng: middle(f.geometry.coordinates[0], 0) })),
         live: zones.live, checked: zones.live_checked,
       });
+      };
+      load();
+      timer = setInterval(load, 300_000); // a control room keeps this page open all day
     });
-    return () => { dead = true; map.current?.map.remove(); map.current = null; };
+    return () => { dead = true; clearInterval(timer); map.current?.map.remove(); map.current = null; };
   }, []);
 
   useEffect(() => {
@@ -79,7 +85,9 @@ export default function WorldMap({ needs, orgs, areas, risk, view, me, approx, o
     if (!map.current) return;
     const { L, layers } = map.current;
     layers.needs.clearLayers();
-    for (const n of needs ?? []) {
+    // later ones are drawn on top: finished requests must never hide one that still needs help
+    const order = ["rejected", "delivered", "assigned", "new", "flagged", "verified"];
+    for (const n of [...(needs ?? [])].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || a.urgency - b.urgency)) {
       if (n.lat == null || n.lng == null) continue;
       const color = STATUS[n.status]?.color;
       const tip = `#${n.id} ${n.summary_en ?? "processing…"}`;
@@ -131,9 +139,9 @@ export function Sources({ known, onView }: { known?: Known; onView: (v: [number,
     <ul className="mt-1 space-y-1.5">
       {known?.zones.filter((z) => z.ongoing === ongoing).map((z) => (
         <li key={z.name}>
-          <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: HAZARD[z.type]?.color }} />
-          <button data-keep onClick={() => onView([z.lat, z.lng, 8])} className="text-left font-semibold hover:underline">{z.name}</button>
-          <span className="block pl-4 text-gray-600"><span data-keep>{z.when}</span> · <a data-keep href={z.url} target="_blank" rel="noreferrer" className={link}>{z.source}</a></span>
+          <span className="me-1.5 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: HAZARD[z.type]?.color }} />
+          <button onClick={() => onView([z.lat, z.lng, 8])} className="text-start font-semibold hover:underline">{z.name}</button>
+          <span className="block ps-4 text-gray-600"><span>{z.when}</span> · <a href={z.url} target="_blank" rel="noreferrer" className={link}>{z.source}</a></span>
         </li>
       ))}
     </ul>
@@ -159,18 +167,18 @@ export function Sources({ known, onView }: { known?: Known; onView: (v: [number,
 export function Legend({ river }: { river?: boolean }) {
   return (
     <ul className="space-y-1 text-xs text-gray-600">
-      <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-blue-600 ring-2 ring-blue-200" />You are here</li>
+      <li><span className="me-1.5 inline-block h-2.5 w-2.5 rounded-full bg-blue-600 ring-2 ring-blue-200" />You are here</li>
       {["verified", "assigned", "delivered", "flagged"].map((k) => (
-        <li key={k}><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: STATUS[k].color }} />{STATUS[k].label}</li>
+        <li key={k}><span className="me-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: STATUS[k].color }} />{STATUS[k].label}</li>
       ))}
-      <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-gray-900 bg-white" />Organisation <span className="mx-1.5 inline-block h-2.5 w-2.5 rounded-full bg-purple-500" />Citizen offer</li>
+      <li><span className="me-1.5 inline-block h-2.5 w-2.5 rounded-full border border-gray-900 bg-white" />Organisation <span className="mx-1.5 inline-block h-2.5 w-2.5 rounded-full bg-purple-500" />Citizen offer</li>
       <li className="pt-1 font-semibold">Reported crisis areas (approximate outline)</li>
       {["flood", "conflict", "wildfire", "earthquake", "storm"].map((k) => (
-        <li key={k}><span className="mr-1.5 inline-block h-2.5 w-3.5 rounded-sm" style={{ background: HAZARD[k].color, opacity: 0.45 }} />{HAZARD[k].label}</li>
+        <li key={k}><span className="me-1.5 inline-block h-2.5 w-3.5 rounded-sm" style={{ background: HAZARD[k].color, opacity: 0.45 }} />{HAZARD[k].label}</li>
       ))}
-      <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-dashed border-orange-600" />Live disaster alert (GDACS)</li>
-      <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-dashed border-violet-600 bg-violet-100" />Area marked by people (solid once staff confirm)</li>
-      {river && <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: RISK.high }} />River forecast: high <span className="mx-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: RISK.watch }} />watch</li>}
+      <li><span className="me-1.5 inline-block h-2.5 w-2.5 rounded-full border border-dashed border-orange-600" />Live disaster alert (GDACS)</li>
+      <li><span className="me-1.5 inline-block h-2.5 w-2.5 rounded-full border border-dashed border-violet-600 bg-violet-100" />Area marked by people (solid once staff confirm)</li>
+      {river && <li><span className="me-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: RISK.high }} />River forecast: high <span className="mx-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: RISK.watch }} />watch</li>}
     </ul>
   );
 }

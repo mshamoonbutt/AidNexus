@@ -28,7 +28,7 @@ function Detail({ n }: { n: Need }) {
   const { data: events } = useApi<Event[]>(`/api/needs/${n.id}/events`);
   return (
     <div className="mt-3 space-y-2 border-t border-orange-100 pt-3 text-sm">
-      {n.original_text && <p className="rounded-2xl bg-gray-50 p-3 text-sm" dir="auto"><span className="block text-xs font-bold text-gray-500">What the person said ({n.language})</span>{n.original_text}</p>}
+      {n.original_text && <div className="rounded-2xl bg-gray-50 p-3 text-sm"><span className="block text-xs font-bold text-gray-500">What the person said ({n.language})</span><p data-keep dir="auto">{n.original_text}</p></div>}
       {(n.photo_id || n.proof_id) && (
         <div className="grid gap-3 sm:grid-cols-2">
           {n.photo_id && <Photo id={n.photo_id} label="Photo sent with the request" />}
@@ -87,7 +87,7 @@ export default function Admin() {
                   <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
                     <span className="chip bg-amber-100 text-amber-900">{n.verification?.needs_review}</span>
                     <span>{CATEGORY[n.category ?? "other"]?.label} · {n.district} · {n.people_count} people · urgency {n.urgency}/5 · {ago(n.created_at)}</span>
-                    <span className="ml-auto">#{n.id}</span>
+                    <span className="ms-auto">#{n.id}</span>
                   </div>
                   <p className="mt-2 text-[17px] font-bold">{n.summary_en}</p>
                   {n.verification?.reviewer_note && <p className="mt-2 rounded-2xl bg-violet-50 px-3 py-2 text-sm text-violet-950"><b>AI note:</b> {n.verification.reviewer_note}</p>}
@@ -112,7 +112,7 @@ export default function Admin() {
             <div className="space-y-2">
               {rows.map((n) => (
                 <article key={n.id} className="card !p-4">
-                  <button onClick={() => setOpen(open === n.id ? undefined : n.id)} className="flex w-full flex-wrap items-center gap-2 text-left" aria-expanded={open === n.id}>
+                  <button onClick={() => setOpen(open === n.id ? undefined : n.id)} className="flex w-full flex-wrap items-center gap-2 text-start" aria-expanded={open === n.id}>
                     <span className="text-xs text-gray-400">#{n.id}</span>
                     <span className={`chip ${STATUS[n.status]?.soft}`}>{STATUS[n.status]?.label}</span>
                     <span className="min-w-0 flex-1 basis-60 font-semibold">{n.summary_en ?? "Being processed…"}</span>

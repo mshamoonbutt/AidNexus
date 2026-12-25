@@ -51,13 +51,16 @@ export default function Translate() {
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         const full = n.nodeValue ?? "", src = full.trim(), node = n;
-        if (!/\p{L}{2}/u.test(src) || /^([A-Z]{2,5}|[\d:]+ [AP]M)$/.test(src) || ours.has(src) || node.parentElement?.closest(SKIP)) continue;
+        if (!/\p{L}{2}/u.test(src) || (/^([A-Z]{2,5}|[\d:]+ [AP]M)$/.test(src) && !known.has(src)) || ours.has(src) || node.parentElement?.closest(SKIP)) continue;
         if (!ready(node.parentElement)) { early = true; continue; }
         spots.push({ src, set: (v) => { node.nodeValue = full.replace(src, v); } });
       }
       document.querySelectorAll<HTMLInputElement>("[placeholder]").forEach((el) => {
         if (!ready(el)) early = true;
         else if (el.placeholder && !ours.has(el.placeholder)) spots.push({ src: el.placeholder, set: (v) => { el.placeholder = v; } });
+      });
+      document.querySelectorAll<HTMLOptGroupElement>("optgroup").forEach((el) => {
+        if (ready(el) && !ours.has(el.label)) spots.push({ src: el.label, set: (v) => { el.label = v; } });
       });
       if (early && tries++ < 50) return later(100); // React works in slices: wait for the whole page
       swap(spots); // saved wording first, at once; only what is left waits for the model

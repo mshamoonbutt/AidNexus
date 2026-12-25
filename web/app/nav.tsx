@@ -23,11 +23,11 @@ export default function Nav() {
         {/* one scrollable row on small screens: no menu button to find */}
         <div className="order-last flex w-full items-center gap-1 overflow-x-auto pb-1 md:order-none md:w-auto md:flex-1 md:pb-0">
           {PUBLIC.map(link)}
-          <span className="mx-1 h-5 w-px shrink-0 bg-orange-200 md:ml-auto" aria-hidden />
+          <span className="mx-1 h-5 w-px shrink-0 bg-orange-200 md:ms-auto" aria-hidden />
           <span className="shrink-0 text-xs font-semibold text-gray-500">Teams</span>
           {TEAMS.map(link)}
         </div>
-        <span className="ml-auto md:ml-0"><Translate /></span>
+        <span className="ms-auto md:ms-0"><Translate /></span>
         <Link href="/help" className="btn !px-4 !py-2">Report a need</Link>
       </nav>
     </header>

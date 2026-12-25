@@ -78,7 +78,7 @@ export function Where({ live = false, shared }: { live?: boolean; shared?: Retur
         {on ? (
           <p role="status" className="flex-1 rounded-2xl bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800">
             {pos ? <>Live location on <span className="font-normal">(within {pos.acc} m)</span></> : "Finding you…"}
-            <button type="button" onClick={() => use(false)} className="ml-2 font-normal underline">type a place instead</button>
+            <button type="button" onClick={() => use(false)} className="ms-2 font-normal underline">type a place instead</button>
           </p>
         ) : (
           <>
@@ -261,7 +261,7 @@ export function NeedCard({ n }: { n: Need }) {
           {n.urgency >= 4 && <span className="chip bg-rose-50 text-rose-700">Urgent</span>}
           {(n.hard_to_reach || n.verification?.hard_to_reach) && <span className="chip bg-violet-50 text-violet-800">Hard to reach</span>}
           {(n.demo || n.scenario) && <span className="chip bg-gray-100 text-gray-500">Demo data</span>}
-          <span className="ml-auto text-xs text-gray-400">#{n.id}</span>
+          <span className="ms-auto text-xs text-gray-400">#{n.id}</span>
         </div>
         <p className="mt-2 text-[17px] leading-snug font-bold">{n.summary_en}</p>
         <p className="mt-1 text-sm text-gray-500">{n.district} · {n.people_count} {n.people_count === 1 ? "person" : "people"} · {ago(n.created_at)}</p>

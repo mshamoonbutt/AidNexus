@@ -10,7 +10,8 @@
     "ongoing": false,
     "source": "UN OCHA, citing NDMA and PDMA Punjab",
     "url": "https://www.unocha.org/publications/report/pakistan/pakistan-monsoon-floods-2025-flash-update-4-30-august-2025",
-    "outline": "approximate, drawn by us"
+    "outline": "approximate, drawn by us",
+    "country": "pk"
    },
    "geometry": {
     "type": "Polygon",
@@ -49,7 +50,8 @@
     "ongoing": false,
     "source": "Dawn, news",
     "url": "https://www.dawn.com/news/1937795/large-swathes-of-punjab-under-water",
-    "outline": "approximate, drawn by us"
+    "outline": "approximate, drawn by us",
+    "country": "pk"
    },
    "geometry": {
     "type": "Polygon",
@@ -88,7 +90,8 @@
     "ongoing": false,
     "source": "UN OCHA, citing NDMA",
     "url": "https://www.unocha.org/publications/report/pakistan/pakistan-monsoon-floods-2025-flash-update-6-04-september-2025",
-    "outline": "approximate, drawn by us"
+    "outline": "approximate, drawn by us",
+    "country": "pk"
    },
    "geometry": {
     "type": "Polygon",
@@ -127,7 +130,8 @@
     "ongoing": false,
     "source": "UN OCHA, citing NDMA and PDMA Punjab",
     "url": "https://www.unocha.org/publications/report/pakistan/pakistan-monsoon-floods-2025-flash-update-4-30-august-2025",
-    "outline": "approximate, drawn by us"
+    "outline": "approximate, drawn by us",
+    "country": "pk"
    },
    "geometry": {
     "type": "Polygon",
@@ -166,7 +170,8 @@
     "ongoing": true,
     "source": "UN OCHA",
     "url": "https://www.ochaopt.org/content/humanitarian-situation-report-23-july-2026",
-    "outline": "approximate, drawn by us"
+    "outline": "approximate, drawn by us",
+    "country": "ps"
    },
    "geometry": {
     "type": "Polygon",
@@ -205,7 +210,8 @@
     "ongoing": false,
     "source": "Caixin Global, news",
     "url": "https://www.caixinglobal.com/2020-07-07/flood-threat-puts-chinas-former-covid-19-epicenter-back-on-alert-101576739.html",
-    "outline": "approximate, drawn by us"
+    "outline": "approximate, drawn by us",
+    "country": "cn"
    },
    "geometry": {
     "type": "Polygon",
@@ -244,7 +250,8 @@
     "ongoing": false,
     "source": "UN OCHA, citing NDMA and PDMA Punjab",
     "url": "https://www.unocha.org/publications/report/pakistan/pakistan-monsoon-floods-2025-flash-update-4-30-august-2025",
-    "outline": "approximate, drawn by us"
+    "outline": "approximate, drawn by us",
+    "country": "pk"
    },
    "geometry": {
     "type": "Polygon",
@@ -283,7 +290,8 @@
     "ongoing": false,
     "source": "Australian Institute for Disaster Resilience",
     "url": "https://knowledge.aidr.org.au/resources/black-summer-bushfires-vic-2019-20/",
-    "outline": "approximate, drawn by us"
+    "outline": "approximate, drawn by us",
+    "country": "au"
    },
    "geometry": {
     "type": "Polygon",
@@ -322,7 +330,8 @@
     "ongoing": true,
     "source": "Sudan Crisis Situation Analysis, on UN ReliefWeb",
     "url": "https://reliefweb.int/report/sudan/sudan-crisis-situation-analysis-period-200426-260426",
-    "outline": "approximate, drawn by us"
+    "outline": "approximate, drawn by us",
+    "country": "sd"
    },
    "geometry": {
     "type": "Polygon",
@@ -361,7 +370,8 @@
     "ongoing": true,
     "source": "UN OCHA, on UN video news",
     "url": "https://media.un.org/unifeed/en/asset/d352/d3524142",
-    "outline": "approximate, drawn by us"
+    "outline": "approximate, drawn by us",
+    "country": "ua"
    },
    "geometry": {
     "type": "Polygon",
@@ -400,7 +410,8 @@
     "ongoing": false,
     "source": "UN ReliefWeb",
     "url": "https://reliefweb.int/disaster/eq-2025-000043-mmr",
-    "outline": "approximate, drawn by us"
+    "outline": "approximate, drawn by us",
+    "country": "mm"
    },
    "geometry": {
     "type": "Polygon",
@@ -439,7 +450,8 @@
     "ongoing": false,
     "source": "US Geological Survey",
     "url": "https://earthquake.usgs.gov/earthquakes/eventpage/usp000j9rr/executive",
-    "outline": "approximate, drawn by us"
+    "outline": "approximate, drawn by us",
+    "country": "tr"
    },
    "geometry": {
     "type": "Polygon",
@@ -478,7 +490,8 @@
     "ongoing": false,
     "source": "UN OCHA",
     "url": "https://reliefweb.int/report/philippines/philippines-typhoon-haiyan-situation-report-no-8-14-november-2013",
-    "outline": "approximate, drawn by us"
+    "outline": "approximate, drawn by us",
+    "country": "ph"
    },
    "geometry": {
     "type": "Polygon",

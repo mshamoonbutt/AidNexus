@@ -15,7 +15,7 @@ export type Need = {
 };
 export type Area = {
   id: number; created_at: number; lat: number; lng: number; place: string; kind: string; note: string;
-  reporter: string; confirmed: number; reports: number; requests_nearby: number; demo: boolean;
+  country?: string | null; reporter: string; confirmed: number; reports: number; requests_nearby: number; demo: boolean;
 };
 export const AREA: Record<string, string> = { cut_off: "Cut off, no signal", flooded: "Flooded", damaged: "Buildings damaged", other: "Other" };
 export type Resource = { id: number; kind: string; capacity: number; capacity_used: number };

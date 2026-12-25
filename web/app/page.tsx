@@ -51,10 +51,10 @@ export default function Landing() {
             <p dir="rtl" lang="ur" className="font-urdu text-xl leading-[2.4]">ہمارے گھر میں پانی آ گیا ہے، پانچ لوگ چھت پر ہیں</p>
             <p className="text-[15px] text-gray-700">&ldquo;Water has come into our house. Five of us are on the roof.&rdquo;</p>
           </blockquote>
-          <ol className="mt-5 ml-2 space-y-3.5 border-l-2 border-orange-200 pl-5">
+          <ol className="mt-5 ms-2 space-y-3.5 border-s-2 border-orange-200 ps-5">
             {CASE.map(([time, what]) => (
               <li key={what} className="relative text-[15px]">
-                <span aria-hidden className="absolute top-1.5 -left-[27px] h-3 w-3 rounded-full bg-brand ring-4 ring-orange-50" />
+                <span aria-hidden className="absolute top-1.5 -start-[27px] h-3 w-3 rounded-full bg-brand ring-4 ring-orange-50" />
                 <span className="font-semibold">{what}</span> <span className="text-gray-500 tabular-nums">· {time}</span>
               </li>
             ))}

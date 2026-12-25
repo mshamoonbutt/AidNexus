@@ -8,6 +8,9 @@ export default function Help() {
   const [note, setNote] = useState("");
   const voice = useRef<Blob>(undefined);
   const photos = useRef<Blob[]>([]);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const said = useRef(""); // what we wrote in the box, so taking the voice note back takes it out again
+  const [writing, setWriting] = useState("");
   const [round, setRound] = useState(0); // remounts the camera after a request is sent
   const [who, setWho] = useState("self");
   const [queued, setQueued] = useState(0);
@@ -40,6 +43,28 @@ export default function Help() {
     window.addEventListener("online", go);
     return () => window.removeEventListener("online", go);
   }, []);
+  async function heard(b: Blob | undefined) {
+    voice.current = b;
+    if (box.current && said.current) box.current.value = box.current.value.replace(said.current, "").trim();
+    said.current = "";
+    setWriting("");
+    if (!b) return;
+    setWriting("Writing down what you said…");
+    const body = new FormData(), lang = localStorage.getItem("lang");
+    body.append("files", b, "voice-note");
+    if (lang) body.append("lang", lang);
+    body.append("zone", Intl.DateTimeFormat().resolvedOptions().timeZone ?? "");
+    let text = "";
+    try {
+      text = (await api("/api/transcribe", { method: "POST", body })).text;
+    } catch { /* the voice note is sent either way */ }
+    if (voice.current !== b) return; // recorded again or already sent
+    if (text && box.current) {
+      box.current.value = [box.current.value.trim(), text].filter(Boolean).join("\n");
+      said.current = text;
+    }
+    setWriting(text ? "This is what we heard. Correct it if something is wrong." : "We could not write it out, but your voice note will be sent.");
+  }
   async function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -52,6 +77,9 @@ export default function Help() {
       setNote("Got it. Follow your request below.");
       form.reset();
       photos.current = [];
+      voice.current = undefined;
+      said.current = "";
+      setWriting("");
       setRound((r) => r + 1);
     } catch (err) {
       if (!(err instanceof TypeError)) return setNote((err as Error).message);
@@ -82,14 +110,15 @@ export default function Help() {
             </div>
             {who !== "self" && <p className="mt-1.5 text-xs text-gray-600">They may have no phone or signal. Tell us where they are and what you know; a team will confirm on arrival.</p>}
           </fieldset>
-          <Recorder onChange={(b) => { voice.current = b; }} />
-          <textarea name="text" rows={3} placeholder="…or type it here, in any language" aria-label="What you need" className="field" />
+          <Recorder key={`voice-${round}`} onChange={heard} />
+          <textarea ref={box} name="text" rows={3} dir="auto" placeholder="…or type it here, in any language" aria-label="What you need" className="field" />
+          {writing && <p role="status" className="text-xs font-semibold text-gray-600">{writing}</p>}
           <Camera key={round} label="Take a photo of the situation if you can" onChange={(p) => { photos.current = p; }} />
           <Where key={who} live={who !== "relative"} />
           <button className="btn w-full !py-3.5 !text-base">Send report</button>
           {note && <p role="status" className="rounded-2xl bg-orange-50 px-4 py-2 text-center text-sm font-semibold">{note}</p>}
           {queued > 0 && <p className="rounded-2xl bg-amber-100 px-4 py-2 text-center text-sm font-semibold text-amber-900">{queued} {queued > 1 ? "requests" : "request"} saved on this phone, waiting for a connection.</p>}
-          <p className="text-center text-xs text-gray-500">For disasters and emergencies. We cannot help with medicines, bills or money.</p>
+          <p className="text-center text-xs text-gray-500">Help is given in person: rescue, food, shelter, medicines or a ride. We never give or take money.</p>
           <p className="text-center text-xs text-gray-500">Your name, number and exact location are never shown publicly.</p>
         </form>
         <div className="space-y-4">

@@ -37,7 +37,7 @@ function MissionCard({ m, reload }: { m: Mission; reload: () => void }) {
         {m.hazard && HAZARD[m.hazard] && <span>{HAZARD[m.hazard].label}</span>}
         <span className="capitalize">{m.category}</span>
         <span>{m.district} · {m.people_count} people · urgency {m.urgency}/5</span>
-        <span className="ml-auto">need #{m.need_id}</span>
+        <span className="ms-auto">need #{m.need_id}</span>
       </div>
       <p className="mt-2 text-[17px] leading-snug font-bold">{m.summary_en}</p>
       {m.brief && <p className="mt-2 rounded-2xl bg-violet-50 px-3 py-2 text-sm text-violet-950"><b>AI brief:</b> {m.brief}</p>}
@@ -121,7 +121,7 @@ function Dashboard({ org, manage, reload }: { org: Org; manage: boolean; reload:
       <section className="card">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 data-keep className="text-2xl">{org.name}</h2>
+            <h2 className="text-2xl">{org.name}</h2>
             <p className="text-sm text-gray-600">{org.city}</p>
           </div>
           <span className={`chip ${org.verified ? "bg-emerald-50 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{org.verified ? "Checked by staff" : "Waiting to be checked"}</span>
@@ -198,7 +198,7 @@ function Join({ onIn }: { onIn: (id: number, key: string) => void }) {
         <p className="text-xs text-gray-600">Your base. It sets the country you work in, for example: Sydney, Australia.</p>
         <Where />
         <button className="btn w-full !py-3">Register</button>
-        <ol className="list-decimal space-y-1 pl-5 text-sm text-gray-600"><li>Register and fill in your inventory.</li><li>Staff check that you are who you say.</li><li>You are alerted about needs in your country.</li></ol>
+        <ol className="list-decimal space-y-1 ps-5 text-sm text-gray-600"><li>Register and fill in your inventory.</li><li>Staff check that you are who you say.</li><li>You are alerted about needs in your country.</li></ol>
       </form>
       <form onSubmit={signIn} className="card space-y-3">
         <h2 className="text-lg font-extrabold">Already registered?</h2>
@@ -231,7 +231,7 @@ export default function Organisations() {
       <PageHead title="Organisations" sub="Every team that can help in the same country is alerted together. The first to accept goes." />
       <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="View">
         {tabs.map(([k, label]) => <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k} className={`rounded-xl border px-4 py-2 text-sm font-semibold transition ${tab === k ? "border-brand bg-brand text-white" : "border-orange-300 text-gray-700 hover:bg-orange-50"}`}>{label}</button>)}
-        {mine && <button onClick={() => { localStorage.removeItem("myOrg"); location.reload(); }} className="ml-auto text-sm text-gray-600 underline">Sign out</button>}
+        {mine && <button onClick={() => { localStorage.removeItem("myOrg"); location.reload(); }} className="ms-auto text-sm text-gray-600 underline">Sign out</button>}
       </div>
       {error && <p className="card mb-4 !border-red-200 text-sm text-red-800">We can&apos;t reach the server right now: {error}</p>}
       {tab === "dash" && org && (
@@ -239,14 +239,14 @@ export default function Organisations() {
           {staff && (
             <label className="mb-4 block text-sm">
               Viewing{" "}
-              <select data-keep value={org.id} onChange={(e) => setId(Number(e.target.value))} className="field !w-auto max-w-full">
+              <select value={org.id} onChange={(e) => setId(Number(e.target.value))} className="field !w-auto max-w-full">
                 {countries(list).map(([c, name]) => (
                   <optgroup key={c} label={name}>
                     {list.filter((o) => o.country === c).map((o) => <option key={o.id} value={o.id}>{o.name}{o.alerts ? ` · ${o.alerts} new` : ""}</option>)}
                   </optgroup>
                 ))}
               </select>
-              <span className="ml-2 text-xs text-gray-500">Demo: staff can open any organisation.</span>
+              <span className="ms-2 text-xs text-gray-500">Demo: staff can open any organisation.</span>
             </label>
           )}
           <Dashboard key={org.id} org={org} manage={staff || org.id === mine} reload={reload} />
@@ -263,10 +263,10 @@ export default function Organisations() {
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {shown.map((o) => (
               <li key={o.id}>
-                <button onClick={() => { setId(o.id); setTab("dash"); }} className="card h-full w-full !p-4 text-left transition hover:-translate-y-0.5">
+                <button onClick={() => { setId(o.id); setTab("dash"); }} className="card h-full w-full !p-4 text-start transition hover:-translate-y-0.5">
                   <span className="chip bg-sky-100 text-sky-900">{country(o.country)}</span>{" "}
                   {!o.verified && <span className="chip bg-amber-100 text-amber-900">Waiting to be checked</span>}
-                  <span data-keep className="mt-2 block font-display text-lg leading-tight font-bold">{o.name}</span>
+                  <span className="mt-2 block font-display text-lg leading-tight font-bold">{o.name}</span>
                   <span className="block text-sm text-gray-600">{o.city}</span>
                   <span className="mt-2 block text-xs text-gray-600">{stockText(o) || "Nothing listed"}</span>
                   <span className="mt-1 block text-xs font-semibold text-emerald-800">{o.delivered} delivered</span>
