@@ -245,6 +245,216 @@
      ]
     ]
    }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Gippsland, Victoria, Australia",
+    "type": "wildfire",
+    "source": "illustrative, hand-drawn"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       146.4,
+       -38.0
+      ],
+      [
+       148.3,
+       -38.0
+      ],
+      [
+       148.3,
+       -37.0
+      ],
+      [
+       146.4,
+       -37.0
+      ],
+      [
+       146.4,
+       -38.0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Khartoum, Sudan",
+    "type": "conflict",
+    "source": "illustrative, hand-drawn"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       32.2,
+       15.3
+      ],
+      [
+       32.9,
+       15.3
+      ],
+      [
+       32.9,
+       16.0
+      ],
+      [
+       32.2,
+       16.0
+      ],
+      [
+       32.2,
+       15.3
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Kharkiv region, Ukraine",
+    "type": "conflict",
+    "source": "illustrative, hand-drawn"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       35.8,
+       49.6
+      ],
+      [
+       37.6,
+       49.6
+      ],
+      [
+       37.6,
+       50.4
+      ],
+      [
+       35.8,
+       50.4
+      ],
+      [
+       35.8,
+       49.6
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Mandalay, Myanmar",
+    "type": "earthquake",
+    "source": "illustrative, hand-drawn"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       95.6,
+       21.5
+      ],
+      [
+       96.5,
+       21.5
+      ],
+      [
+       96.5,
+       22.4
+      ],
+      [
+       95.6,
+       22.4
+      ],
+      [
+       95.6,
+       21.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Van, Turkey",
+    "type": "earthquake",
+    "source": "illustrative, hand-drawn"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       42.8,
+       38.2
+      ],
+      [
+       43.8,
+       38.2
+      ],
+      [
+       43.8,
+       39.0
+      ],
+      [
+       42.8,
+       39.0
+      ],
+      [
+       42.8,
+       38.2
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Leyte, Philippines",
+    "type": "storm",
+    "source": "illustrative, hand-drawn"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       124.3,
+       10.2
+      ],
+      [
+       125.3,
+       10.2
+      ],
+      [
+       125.3,
+       11.6
+      ],
+      [
+       124.3,
+       11.6
+      ],
+      [
+       124.3,
+       10.2
+      ]
+     ]
+    ]
+   }
   }
  ]
 }
