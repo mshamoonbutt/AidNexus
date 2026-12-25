@@ -1,9 +1,10 @@
 # AidNexus
 
-A trust layer for welfare and disaster relief, for any country. Anyone can ask for help by voice
-or text in their own language, on the web, WhatsApp or SMS, whether medicines for a patient,
-shelter after an earthquake or rescue in a flood. AI checks the request, the
-best-placed organisation is assigned, and it is tracked to proof of delivery on a public feed.
+A trust layer for disaster relief, for any country: floods, storms, earthquakes, wildfires and war.
+Anyone can ask for help by voice or text in their own language, on the web, WhatsApp or SMS. AI
+reads the request, checks are run on it, and every organisation that can help is alerted at the
+same moment. The first to accept gets the job, the alert closes for everyone else, and it is
+tracked to proof of delivery on a public feed.
 Before a flood, the same system uses river forecasts to suggest where to pre-position supplies.
 
 Built for HackX 2026 (SPADES, LUMS). Theme: AI for social welfare. Non-profit: no fees, and no
@@ -12,20 +13,28 @@ money ever passes through the platform. No model is trained; it uses a hosted mu
 ## How it works
 
 ```
-voice note / photo / location ─► understand ─► verify ─► allocate ─► dispatch ─► proof
-        (WhatsApp or web)          (AI)       (checks)   (rules)    (WhatsApp)   (photo)
+voice note / photo / location ─► understand ─► verify ─► alert all ─► first to accept ─► proof
+        (WhatsApp or web)          (AI)       (checks)   (rules)       (one team)       (photo)
 ```
 
 1. **Understand.** One multimodal model call turns a voice note and photos into a structured
-   need: language, category, people, urgency, and for medical cases the prescription and bill.
+   need: language, category, kind of disaster, people and urgency.
 2. **Verify.** Independent checks: is the location inside a declared crisis zone or a live
    worldwide disaster alert, has this photo been
-   used before, does the person already have an open request, does the photo match the claim,
-   does the bill match the prescription and add up. Doubtful or high-value cases go to a person.
-3. **Allocate.** A plain scoring rule, not AI: nearest organisation with free capacity, weighted
-   by how busy it is. Every choice comes with its reason and is logged.
-4. **Dispatch and close.** The organisation gets the mission on WhatsApp and closes it with a
-   proof photo. The public feed shows the result.
+   used before, does the person already have an open request, does the photo match the claim.
+   Doubtful cases go to a person.
+3. **Alert.** A plain rule, not AI, finds every organisation in the same country, within 300 km, that has the right
+   thing free (a boat for a flood, a ground rescue team for a fire or a collapsed building) and
+   alerts them all at once, with the area but not the exact place.
+4. **First to accept.** That organisation gets the exact place and its stock is reduced. The alert
+   closes for all others, so nobody makes a duplicate trip. If it drops out, the others are
+   alerted again. It closes the mission with a proof photo. The public feed shows the result.
+
+Out of scope on purpose: medicines, prescriptions, bills and money. They need identity and
+medical checks that this system does not collect. Such requests are stopped and alert nobody.
+
+Organisations join on the site: they register, list their inventory and get a private key. Staff
+check them before they receive any alert.
 
 Three screens: a public **feed** of verified needs, a **command map** for authorities (needs,
 unserved areas, review queue, river forecast), and an **organisation portal**.
@@ -37,11 +46,10 @@ unserved areas, review queue, river forecast), and an **organisation portal**.
 | River forecast | Real model data from the Open-Meteo Flood API, live or replayed for a past date. Model output, not gauge readings. |
 | Organisations | Real names, **illustrative stock and locations**. They are not partners and are never contacted. |
 | Disaster alerts | Real, live: orange and red alerts worldwide from GDACS. |
-| Declared crisis zones | **Hand-drawn boxes** for the demo (floods, Gaza), not official boundaries. |
+| Declared crisis zones | **Hand-drawn boxes** for the demo (floods, wildfire, earthquakes, storm, conflict zones), not official boundaries. |
 | Place names | Real geocoding through OpenStreetMap Nominatim. |
 | Coordination scenario | **Simulation** on seeded needs; assumptions are in `backend/app/scenario.py`. |
-| Pledges | **Mock.** No money moves. |
-| Sign-in | One shared staff key for the map and portal; not real accounts. |
+| Sign-in | One shared staff key for staff pages, one private key per organisation; not real accounts. |
 
 ## Run it
 
@@ -90,10 +98,9 @@ docs/ARCHITECTURE.md
 
 ## Known limits
 
-- Staged or AI-generated photos can still pass the photo checks; random human audits and
-  paying the vendor, never the person, limit the gain from cheating.
+- Staged or AI-generated photos can still pass the photo checks; random human audits are needed.
 - SMS intake is written but not yet run against a messaging account, and there is no offline path, so someone with no phone signal needs a volunteer to file for them.
 - Language quality varies; see `eval/results.md` for measured numbers.
-- Amounts above a per-currency limit go to a person; the limits are a fixed table, not live exchange rates.
+- If nobody accepts, the request stays visible to the authority as waiting; there is no automatic escalation yet.
 - Works only where organisations have been added; a need with none within 300 km is shown as unserved.
 - WhatsApp is unavailable in some countries; the web form is the channel there.

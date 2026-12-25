@@ -55,15 +55,15 @@ td:first-child { white-space: normal; width: 34%; }
   </div>
 
   <h2>The whole idea in one breath</h2>
-  <div class="say"><small>If you remember only one sentence</small>A person in trouble says what they need in their own language. AidNexus understands it, checks that it is real, sends the nearest helper who has the right thing, and follows it until there is a photo of the delivery.</div>
+  <div class="say"><small>If you remember only one sentence</small>A person in trouble says what they need in their own language. AidNexus understands it, checks that it is real, alerts every team that can help at the same moment, gives it to the first one that accepts, and follows it until there is a photo of the delivery.</div>
   <p>Think of it as a control room for help. Requests come in from one side, helpers from the other, and the system connects them and keeps a record that anyone can check.</p>
 
   <h2>The problem <span>your first half</span></h2>
-  <p>Help exists. Boats, food, tents, medicines and money are all there after a disaster. What is missing is knowing <b>who needs what, where, whether it is true, and whether we can reach them</b>. Three people feel this:</p>
+  <p>Help exists. Boats, food, tents and rescue teams are all there after a disaster, in Pakistan, Gaza, Sudan or Australia. What is missing is knowing <b>who needs what, where, whether it is true, and whether we can reach them</b>. Three people feel this:</p>
   <div class="row">
     <div class="card"><b>The person in need</b><p>She is on a rooftop in a flood. She cannot fill in an English form. She can speak. There is nobody to speak to.</p></div>
     <div class="card"><b>The helper</b><p>An NGO has boats and food. It hears about needs from phone calls and social media posts it cannot check. One village gets three trucks, the next gets none.</p></div>
-    <div class="card"><b>The donor</b><p>He would pay for a stranger's medicine, but cannot tell a real request from a fake one. So he gives nothing.</p></div>
+    <div class="card"><b>The official</b><p>He must decide where to send supplies, but nobody can show him which village is still waiting and which got help twice.</p></div>
   </div>
   <div class="dark" style="margin-top:3mm"><b>One number you can quote safely:</b> about 33 million people were affected by Pakistan's 2022 floods. This is the National Disaster Management Authority figure, repeated by the UN.</div>
   <p style="margin-top:2.5mm"><b>Use your own story here.</b> The mentors said you two know this problem from the ground better than they do. A real thing you saw (aid arriving at the wrong place, a family nobody knew about, a fake appeal) is stronger than any statistic. Put it in the first twenty seconds.</p>
@@ -73,27 +73,27 @@ td:first-child { white-space: normal; width: 34%; }
     <tr><th>Step</th><th>What happens</th><th>Who does it</th></tr>
     <tr><td>1. Ask</td><td>A voice note, a typed message or a photo. Any language. No account, no form.</td><td>The person, or someone on their behalf</td></tr>
     <tr><td>2. Understand</td><td>The speech is turned into a short form: what kind of need, how many people, how urgent, where. If the place is missing, the person is asked "where are you?" in their own language.</td><td>AI</td></tr>
-    <tr><td>3. Check</td><td>Is there a known disaster at that place? Has this photo been used before? For medicines: does the bill match the prescription and add up? If the answer is doubtful, a human reviewer decides.</td><td>Fixed rules, with AI reading photos and documents</td></tr>
-    <tr><td>4. Match</td><td>The nearest helper that has the right thing and is not already full is chosen. The reason is written down, for example "nearest of 4 with a free boat, 10 km away".</td><td>A fixed rule. No AI.</td></tr>
-    <tr><td>5. Deliver</td><td>The helper accepts, goes, and closes the job with a photo. A blank or unrelated photo is refused.</td><td>The helper, with AI looking at the photo</td></tr>
+    <tr><td>3. Check</td><td>Is there a known disaster at that place? Has this photo been used before? Does the photo match the words? If the answer is doubtful, a human reviewer decides.</td><td>Fixed rules, with AI reading photos</td></tr>
+    <tr><td>4. Alert</td><td>Every team within 300 km that has the right thing free is alerted at the same moment. The first to accept gets the job, and the alert closes for the others, so nobody makes the trip twice. Only the team that accepts sees the exact place.</td><td>A fixed rule. No AI.</td></tr>
+    <tr><td>5. Deliver</td><td>The team goes, and closes the job with a photo. A blank or unrelated photo is refused.</td><td>The helper, with AI looking at the photo</td></tr>
   </table>
-  <p style="margin-top:2.5mm">The same five steps handle a boat rescue, food for a village, a tent, a ride to hospital, or a month of medicines. That is why we call it one engine.</p>
+  <p style="margin-top:2.5mm">The same five steps handle a flood rescue in Punjab, a bushfire in Australia, a collapsed building in Gaza, or food for a village. That is why we call it one engine.</p>
 </section>
 
 <section class="page">
   <h2>Where AI is used <span>the mentors asked us to explain this clearly</span></h2>
   <p>We use a ready-made AI model (Google Gemini). We did not train anything. Say it in this shape: <b>the AI reads and explains; it never decides.</b></p>
   <div class="row">
-    <div class="yes"><b>The AI does five jobs</b><ul>
+    <div class="yes"><b>The AI does these jobs</b><ul>
       <li>Listens to a voice note in any language and writes down what was asked</li>
       <li>Asks for the missing location in the person's own language</li>
-      <li>Reads a prescription and a pharmacy bill and compares them</li>
+      <li>Recognises the kind of disaster, and whether the photo matches the words</li>
       <li>Looks at the delivery photo and says whether it shows a delivery</li>
       <li>Writes a short brief for the helper and a summary for officials</li></ul></div>
     <div class="no"><b>The AI never does these</b><ul>
-      <li>Choose who gets help. A fixed rule does, and it shows its reason</li>
-      <li>Approve a doubtful or expensive case. A human reviewer does</li>
-      <li>Handle money. A pledge is for the pharmacy, never for the individual</li>
+      <li>Choose who goes. A fixed rule decides who is alerted, and the first to accept goes</li>
+      <li>Approve a doubtful case. A human reviewer does</li>
+      <li>Handle medicines, bills or money. Those requests are outside our scope, on purpose: they need medical and identity checks, and we collect no names</li>
       <li>Guess. If it cannot read a message, the request waits for a person</li></ul></div>
   </div>
   <div class="say" style="margin-top:3mm"><small>If someone asks "what if the AI gets it wrong?"</small>The AI only fills in a form. The decision is made by a rule we can read and explain, and anything doubtful goes to a person. Every step is saved in a history, so we can always show why something happened.</div>
@@ -102,8 +102,8 @@ td:first-child { white-space: normal; width: 34%; }
   <table>
     <tr><th>Who</th><th>What they get</th></tr>
     <tr><td>Person in need</td><td>Speaks once, then sees plain updates: received, being checked, help on the way, done</td></tr>
-    <tr><td>Ordinary citizen</td><td>Can offer a room, a vehicle or supplies, or pledge for a medical bill that has been checked</td></tr>
-    <tr><td>NGO or pharmacy</td><td>Gets jobs that fit its own stock and distance, and closes them with proof</td></tr>
+    <tr><td>Ordinary citizen</td><td>Can offer a room, a vehicle, a boat or food, and is alerted once staff have checked the offer</td></tr>
+    <tr><td>NGO</td><td>Is alerted about needs that fit its stock and distance, accepts first to get the job, and closes it with proof</td></tr>
     <tr><td>Government</td><td>One map: who is unserved, which rivers will rise this week, which areas are silent</td></tr>
     <tr><td>Reviewer (admin)</td><td>Decides the doubtful cases, and can see the full history of any request</td></tr>
   </table>
@@ -114,7 +114,7 @@ td:first-child { white-space: normal; width: 34%; }
   <h3>2. "What about people who have no phone and cannot report anything?"</h3>
   <p>For them we stop thinking about the person and think about the <b>area</b>. A flood zone that sends zero requests is not fine. It is probably cut off. The system lists it as a "silent area" so a team is sent to look. When the team arrives, the team reports for everyone there.</p>
   <h3>3. "Isn't the real problem reaching people, not choosing who helps?"</h3>
-  <p>Partly yes, and we agree. Software cannot build a road. It helps in three ways: <b>before</b>, a river forecast tells officials to move boats and food before the roads are cut; <b>during</b>, it prefers helpers who are already inside or near the area, including ordinary people with a boat; and <b>always</b>, "this village is cut off" is shown on the map so teams are not sent blind. When the AI hears "the road is under water", or people have marked the area as cut off, the fixed rule only picks an organisation that has a boat, and tells it so.</p>
+  <p>Partly yes, and we agree. Software cannot build a road. It helps in three ways: <b>before</b>, a river forecast tells officials to move boats and food before the roads are cut; <b>during</b>, it alerts every helper near the area at once, including checked ordinary people with a boat; and <b>always</b>, "this village is cut off" is shown on the map so teams are not sent blind. When the AI hears "the road is under water", or people have marked the area as cut off, the fixed rule only alerts teams that can get through, and tells them so.</p>
   <h3>"How does it work offline?"</h3>
   <p>Be honest: with no phone and no signal, nothing digital reaches that person. Our answer is other people and other signals, as above. A message typed with no signal is saved on the phone and sent when the signal returns. Satellite images, a missed-call phone line and small radios for relief teams are future work with government. One sentence, then move on.</p>
 </section>
@@ -122,15 +122,16 @@ td:first-child { white-space: normal; width: 34%; }
 <section class="page">
   <h2>A speech you can start from <span>about two minutes; rewrite it in your own words</span></h2>
   <div class="say"><small>Opening, 20 seconds: your real story</small>"In [year], in [place], I saw [what you saw]. The help was there. It just did not know where to go."</div>
-  <div class="say"><small>Problem, 30 seconds</small>"After a disaster, three people are stuck. The woman on the rooftop, who can speak but cannot fill in a form. The NGO with boats, which hears about needs from posts it cannot check. And the donor who wants to help but cannot tell what is real. In 2022, floods affected 33 million people in Pakistan. The shortage was not only supplies. It was knowing who needs what, where, whether it is true, and whether we can reach them."</div>
-  <div class="say"><small>Solution, 45 seconds</small>"AidNexus fixes that with five steps. You ask, by voice, in your own language. AI understands it and turns it into a short form. Rules check that it is real. A fixed rule, not AI, matches it to the nearest helper who has what is needed. And the helper closes it with a photo. The AI reads and explains. It never decides who gets help."</div>
+  <div class="say"><small>Problem, 30 seconds</small>"After a disaster, three people are stuck. The woman on the rooftop, who can speak but cannot fill in a form. The NGO with boats, which hears about needs from posts it cannot check. And the official who cannot see who is still waiting. In 2022, floods affected 33 million people in Pakistan. The shortage was not only supplies. It was knowing who needs what, where, whether it is true, and whether we can reach them."</div>
+  <div class="say"><small>Solution, 45 seconds</small>"AidNexus fixes that with five steps. You ask, by voice, in your own language. AI understands it and turns it into a short form. Rules check that it is real. Every team that can help is alerted at the same moment, the first to accept goes, and the alert closes for the rest. And that team closes it with a photo. The AI reads and explains. It never decides who goes."</div>
   <div class="say"><small>People who cannot ask, 20 seconds</small>"The people worst hit often cannot ask at all. So someone else can ask for them, anyone can mark a village as cut off, and an area that stays silent inside a disaster is treated as a warning, not as good news."</div>
   <div class="say"><small>Hand over, 5 seconds</small>"Shamoon will now show you one real request going through all five steps, on the real screens."</div>
 
   <h2>What Shamoon shows after you <span>so your words match the screen</span></h2>
   <ul>
-    <li><b>The real screens, one request:</b> a voice note on the Get help page, then the same request on the Admin page (what the AI understood, which checks passed, why this organisation was chosen), then the Organisations page where the helper accepts and sends a proof photo.</li>
-    <li><b>A hard-to-reach request:</b> "the road is under water" gets a "Hard to reach" label and goes only to an organisation with a boat.</li>
+    <li><b>The real screens, one request:</b> a voice note on the Report a need page, then the same request on the Admin page (what the AI understood, which checks passed, which teams were alerted), then two Organisations pages side by side: one team accepts, the other says "Taken by another team". Then the proof photo.</li>
+    <li><b>Not only floods:</b> the feed filtered by war (Gaza, Sudan, Ukraine) and wildfire (Australia).</li>
+    <li><b>A hard-to-reach request:</b> "the road is under water" gets a "Hard to reach" label and alerts only teams with a boat.</li>
     <li><b>A daughter abroad</b> reporting for her parents who have no phone.</li>
     <li><b>The government page:</b> silent areas, the river forecast, and where to move supplies in advance.</li>
   </ul>
@@ -140,7 +141,7 @@ td:first-child { white-space: normal; width: 34%; }
     <div class="yes"><b>True and safe to say</b><ul>
       <li>It works for any language the AI model understands, and for any country</li>
       <li>The five steps run end to end today, in a browser</li>
-      <li>The match is made by a rule, and it shows its reason</li>
+      <li>Every eligible team is alerted at once, and only one can win, even if they accept in the same second</li>
       <li>Public pages never show names, phone numbers or exact locations</li>
       <li>It is non-profit, and built on free or low-cost tools</li></ul></div>
     <div class="no"><b>Please avoid</b><ul>
@@ -148,7 +149,8 @@ td:first-child { white-space: normal; width: 34%; }
       <li>"Works on WhatsApp" or "works offline". WhatsApp is not connected yet</li>
       <li>"We have data on all victims" or "the AI decides"</li>
       <li>Accuracy numbers for voice. We have not measured them yet</li>
-      <li>"Money is collected". Pledges are a mock; no money moves</li></ul></div>
+      <li>Anything about medicines, bills or donations. We removed them; we do disaster relief only</li>
+      <li>"The AI assigns the team". The first team to accept gets it, by a fixed rule</li></ul></div>
   </div>
 
   <h2>Words you may hear</h2>
