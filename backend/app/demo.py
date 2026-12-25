@@ -5,8 +5,8 @@
 
 Each request goes through the real verify and allocate code with a canned "understanding",
 so statuses, checks, reasons and audit trails are produced by the engine, not typed in here.
-Everything is marked scenario='demo' and shows a Demo label on screen. The pictures in data/demo
-are made with AI and say so on the picture itself.
+Everything is marked scenario='demo' and shows a Demo label on screen. Most pictures in
+data/demo are made with AI, two are real photos; each says so on the picture itself (credits in data/README.md).
 """
 import os
 import sys
@@ -88,7 +88,7 @@ def run():
     answer(n, 6, "accept")
     answer(n, 74, "done", "flood_proof")
     n = add(need("food", "conflict", "نحن خمسون شخصا في مدرسة بلا طعام", "Fifty displaced people in a school have no food.", "Arabic", 4, 50,
-                 helper_brief="Fifty people in a school; bring food packs and drinking water."), (31.44, 34.39), 22)
+                 helper_brief="Fifty people in a school; bring food packs and drinking water.", **SEEN), (31.44, 34.39), 22, "school_before")
     answer(n, 9, "accept")
     answer(n, 130, "done", "food_proof")
     n = add(need("shelter", "wildfire", "We lost the house in the fire last night, four of us sleeping in the car", "A family of four lost their house in a bushfire and is sleeping in a car.", "English", 3, 4,
@@ -115,7 +115,7 @@ def run():
     add(need("food", "flood", "سڑکیں پانی میں ڈوب گئی ہیں، گاؤں میں تین دن سے کھانا نہیں", "A village cut off by flood water has had no food for three days.", "Urdu", 4, 40, access="boat",
              helper_brief="Roads are under water; reach by boat. About 40 people, three days without food.", **SEEN), (24.76, 67.93), 4, "cutoff_before")
     add(need("rescue", "earthquake", "အဆောက်အဦ ပြိုကျပြီး လူနှစ်ယောက် ပိတ်မိနေတယ်", "A building collapsed in an earthquake; two people are trapped.", "Burmese", 5, 2,
-             helper_brief="Two people under a collapsed building; aftershocks possible."), (21.95, 96.09), 6)  # no team in this country
+             helper_brief="Two people under a collapsed building; aftershocks possible.", **SEEN), (21.95, 96.09), 6, "collapse_before")  # no team in this country
 
     # --- the engine will not decide alone -------------------------------------------------------
     add(need("shelter", "flood", "ہمارا گھر گر گیا ہے", "A house collapsed; the family needs shelter.", "Urdu", 3, 4,
