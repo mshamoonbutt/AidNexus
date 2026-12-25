@@ -1,14 +1,46 @@
 # AidNexus
 
-A trust layer for disaster relief, for any country: floods, storms, earthquakes, wildfires and war.
-Anyone can ask for help by voice or text in their own language, on the web, WhatsApp or SMS. AI
-reads the request, checks are run on it, and every organisation that can help is alerted at the
-same moment. The first to accept gets the job, the alert closes for everyone else, and it is
-tracked to proof of delivery on a public feed.
-Before a flood, the same system uses river forecasts to suggest where to pre-position supplies.
+**Report a need once. We see it through.**
 
-Built for HackX 2026 (SPADES, LUMS). Theme: AI for social welfare. Non-profit: no fees, and no
-money ever passes through the platform. No model is trained; it uses a hosted multimodal model.
+Say what you need in your own language. AI reads it, every team that can help is alerted at the same
+moment, the first to accept goes, and everyone can see the photo that proves help arrived.
+
+**[Open the live site](https://aid-nexus-opal.vercel.app)** · HackX 2026 (SPADES, LUMS), AI for social welfare ·
+Muhammad Shamoon Butt and Sadia Yousaf
+
+| Public feed: delivered, with proof | Organisation: a new alert |
+|---|---|
+| ![Public feed showing delivered requests with proof photos](docs/img/feed.jpg) | ![Organisation dashboard with a new alert and its inventory](docs/img/ngo.jpg) |
+| **Government: who is still waiting** | **Home** |
+| ![Government view with a map and silent areas](docs/img/gov.jpg) | ![Home page](docs/img/home.jpg) |
+
+## The problem
+
+After the 2025 flash floods in Buner, Shangla and Swat, 530 of 1,207 surveyed households said they needed
+rescue. **95.5% of them said rescue services never reached them**
+([World Bank](https://www.worldbank.org/en/news/feature/2026/09/03/preparing-better-for-monsoons-lessons-from-the-2025-flash-floods-in-pakistan)).
+
+A call for help is not enough. Someone has to know who can go, make sure one team goes and not three or none,
+and be able to show that it happened. That is the part AidNexus does, for any country: floods, storms,
+earthquakes, wildfires and war.
+
+## AI understands, fixed rules decide, people confirm
+
+- **AI** turns voice, text and photos in any language into a clear request. It never picks who goes.
+- **Fixed rules** check the request and alert every team in the same country with the right thing free.
+- **People** decide the doubtful cases, and approve organisations before they get any alert.
+- **Every step is saved with its reason**, so any decision can be explained.
+
+## What we measured
+
+| | |
+|---|---|
+| Reading requests | 24 of 24 written requests in 10 languages read correctly: type of need, disaster and number of people. Expected answers were committed before the run. A small set, written for the test, not voice notes. [Results](eval/results.md) |
+| Whole flow with the real AI | 24 of 26 checks passed in the first full run, and the two misses passed when run again. Median 7.5 seconds from sending to an outcome. [Results](eval/e2e-results.md) |
+| Automated tests | 33, covering the whole loop, including two teams accepting at the same instant |
+
+No model is trained; it uses a hosted multimodal model. Non-profit: no fees, and no money ever passes through
+the platform. Before a flood, river forecasts suggest where to move supplies.
 
 ## How it works
 
@@ -78,7 +110,7 @@ cd backend && uv run pytest
 ```
 
 Runs the whole loop through the HTTP API with the model call replaced by fixed output. Model
-accuracy on real voice notes is measured separately: see `eval/README.md`.
+accuracy is measured separately: see `eval/results.md`.
 
 ## Deploy
 
@@ -93,15 +125,15 @@ backend/app/        API and engine (understand, verify, allocate, pipeline), Wha
 backend/tests/      end-to-end tests
 web/app/            feed, map, organisation portal
 data/               seed organisations, flood extent, river points
-eval/               accuracy check on recorded voice notes
+eval/               accuracy and end-to-end checks with the real AI, with results
 docs/ARCHITECTURE.md
 ```
 
 ## Known limits
 
 - Staged or AI-generated photos can still pass the photo checks; random human audits are needed.
-- SMS intake is written but not yet run against a messaging account, and there is no offline path, so someone with no phone signal needs a volunteer to file for them.
-- Language quality varies; see `eval/results.md` for measured numbers.
+- SMS intake is written but not yet run against a messaging account, and a request typed with no connection waits on the phone until it returns; someone with no phone at all needs another person to report for them.
+- Accuracy is measured only on a small set of written requests (`eval/results.md`). Voice notes are not measured yet, and quality will vary by language.
 - If nobody accepts, the request stays visible to the authority as waiting; there is no automatic escalation yet.
 - Works only where organisations have been added; a need with none within 300 km is shown as unserved.
 - WhatsApp is unavailable in some countries; the web form is the channel there.
