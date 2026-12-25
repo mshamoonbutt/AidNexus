@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { AREA, Area, CATEGORY, Need, Org, STATUS, ago, api, useApi } from "../lib";
 import { PageHead, Where, useLive } from "../parts";
-import WorldMap, { Legend, Live } from "../worldmap";
+import WorldMap, { Known, Legend, Sources } from "../worldmap";
 
 export default function PublicMap() {
   const { data: needs } = useApi<Need[]>("/api/public/needs", 5000);
@@ -23,7 +23,8 @@ export default function PublicMap() {
       setNote((err as Error).message);
     }
   }
-  const [live, setLive] = useState<Live[]>([]);
+  const [known, setKnown] = useState<Known>();
+  const live = known?.live ?? [];
   const [view, setView] = useState<[number, number, number]>();
   const [sel, setSel] = useState<number>();
   // the public map only ever gets coordinates rounded to about 11 km
@@ -42,7 +43,8 @@ export default function PublicMap() {
           {loc.pos && <button onClick={() => setView([loc.pos!.lat, loc.pos!.lng, 12])} className="btn-soft !py-1">Go to me</button>}
           {!loc.on && loc.msg && <p className="text-xs text-amber-700">{loc.msg}</p>}
         </div>
-        <WorldMap me={loc.pos} needs={pins} orgs={orgs} areas={areas} approx view={view} onLive={setLive} onSelect={setSel} className="h-[55vh] lg:h-[72vh]" />
+        <WorldMap me={loc.pos} needs={pins} orgs={orgs} areas={areas} approx view={view} onKnown={setKnown} onSelect={setSel} className="h-[55vh] lg:h-[72vh]" />
+        <p className="text-xs text-gray-600"><span>Live alerts from GDACS. Crisis areas from UN, government and news reports.</span> <a href="#sources" className="font-semibold text-brand-dark underline">See every source</a></p>
         </div>
         <aside className="space-y-3">
           {need && (
@@ -100,19 +102,21 @@ export default function PublicMap() {
           </section>
           <section className="card !p-4">
             <h2 className="text-sm font-extrabold">Live disaster alerts</h2>
-            {live.length === 0 && <p className="mt-1 text-xs text-gray-500">No orange or red alerts in the last 30 days.</p>}
+            {known && live.length === 0 && <p className="mt-1 text-xs text-gray-500">{known.checked ? "No orange or red alerts in the last 30 days." : "We could not reach GDACS, so live alerts are missing right now."}</p>}
             <ul className="mt-1 space-y-1 text-sm">
               {live.map((e) => (
                 <li key={e.name + e.lat}>
                   <button onClick={() => setView([e.lat, e.lng, 6])} className="text-left hover:underline">
                     <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: e.alert === "Red" ? "#b91c1c" : "#ea580c" }} />{e.name}
                   </button>
+                  <span className="block pl-4 text-xs text-gray-500">{e.from} {e.url && <a data-keep href={e.url} target="_blank" rel="noreferrer" className="underline">GDACS report</a>}</span>
                 </li>
               ))}
             </ul>
-            <p className="mt-1 text-[11px] text-gray-500">Source: GDACS.</p>
+            <p className="mt-1 text-[11px] text-gray-500">Source: GDACS{known?.checked ? `, checked ${ago(known.checked)}` : ""}.</p>
           </section>
           <section className="card !p-4"><h2 className="mb-1 text-sm font-extrabold">Legend</h2><Legend /></section>
+          <Sources known={known} onView={setView} />
         </aside>
       </div>
     </main>

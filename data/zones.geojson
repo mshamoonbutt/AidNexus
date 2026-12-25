@@ -5,8 +5,12 @@
    "type": "Feature",
    "properties": {
     "name": "Ravi near Lahore",
-    "source": "illustrative, hand-drawn",
-    "type": "flood"
+    "type": "flood",
+    "when": "Aug 2025",
+    "ongoing": false,
+    "source": "UN OCHA, citing NDMA and PDMA Punjab",
+    "url": "https://www.unocha.org/publications/report/pakistan/pakistan-monsoon-floods-2025-flash-update-4-30-august-2025",
+    "outline": "approximate, drawn by us"
    },
    "geometry": {
     "type": "Polygon",
@@ -40,8 +44,12 @@
    "type": "Feature",
    "properties": {
     "name": "Chenab near Jhang",
-    "source": "illustrative, hand-drawn",
-    "type": "flood"
+    "type": "flood",
+    "when": "Aug 2025",
+    "ongoing": false,
+    "source": "Dawn, news",
+    "url": "https://www.dawn.com/news/1937795/large-swathes-of-punjab-under-water",
+    "outline": "approximate, drawn by us"
    },
    "geometry": {
     "type": "Polygon",
@@ -75,8 +83,12 @@
    "type": "Feature",
    "properties": {
     "name": "Sutlej near Kasur",
-    "source": "illustrative, hand-drawn",
-    "type": "flood"
+    "type": "flood",
+    "when": "Sep 2025",
+    "ongoing": false,
+    "source": "UN OCHA, citing NDMA",
+    "url": "https://www.unocha.org/publications/report/pakistan/pakistan-monsoon-floods-2025-flash-update-6-04-september-2025",
+    "outline": "approximate, drawn by us"
    },
    "geometry": {
     "type": "Polygon",
@@ -110,8 +122,12 @@
    "type": "Feature",
    "properties": {
     "name": "Chenab near Sialkot",
-    "source": "illustrative, hand-drawn",
-    "type": "flood"
+    "type": "flood",
+    "when": "Aug 2025",
+    "ongoing": false,
+    "source": "UN OCHA, citing NDMA and PDMA Punjab",
+    "url": "https://www.unocha.org/publications/report/pakistan/pakistan-monsoon-floods-2025-flash-update-4-30-august-2025",
+    "outline": "approximate, drawn by us"
    },
    "geometry": {
     "type": "Polygon",
@@ -146,7 +162,11 @@
    "properties": {
     "name": "Gaza Strip",
     "type": "conflict",
-    "source": "illustrative, hand-drawn"
+    "when": "ongoing, report of 23 Jul 2026",
+    "ongoing": true,
+    "source": "UN OCHA",
+    "url": "https://www.ochaopt.org/content/humanitarian-situation-report-23-july-2026",
+    "outline": "approximate, drawn by us"
    },
    "geometry": {
     "type": "Polygon",
@@ -181,7 +201,11 @@
    "properties": {
     "name": "Yangtze near Wuhan",
     "type": "flood",
-    "source": "illustrative, hand-drawn"
+    "when": "Jul 2020",
+    "ongoing": false,
+    "source": "Caixin Global, news",
+    "url": "https://www.caixinglobal.com/2020-07-07/flood-threat-puts-chinas-former-covid-19-epicenter-back-on-alert-101576739.html",
+    "outline": "approximate, drawn by us"
    },
    "geometry": {
     "type": "Polygon",
@@ -216,7 +240,11 @@
    "properties": {
     "name": "Lahore city (demo)",
     "type": "flood",
-    "source": "illustrative, hand-drawn for the demo"
+    "when": "Aug 2025",
+    "ongoing": false,
+    "source": "UN OCHA, citing NDMA and PDMA Punjab",
+    "url": "https://www.unocha.org/publications/report/pakistan/pakistan-monsoon-floods-2025-flash-update-4-30-august-2025",
+    "outline": "approximate, drawn by us"
    },
    "geometry": {
     "type": "Polygon",
@@ -251,7 +279,11 @@
    "properties": {
     "name": "Gippsland, Victoria, Australia",
     "type": "wildfire",
-    "source": "illustrative, hand-drawn"
+    "when": "summer 2019-20",
+    "ongoing": false,
+    "source": "Australian Institute for Disaster Resilience",
+    "url": "https://knowledge.aidr.org.au/resources/black-summer-bushfires-vic-2019-20/",
+    "outline": "approximate, drawn by us"
    },
    "geometry": {
     "type": "Polygon",
@@ -286,7 +318,11 @@
    "properties": {
     "name": "Khartoum, Sudan",
     "type": "conflict",
-    "source": "illustrative, hand-drawn"
+    "when": "ongoing, report of Apr 2026",
+    "ongoing": true,
+    "source": "Sudan Crisis Situation Analysis, on UN ReliefWeb",
+    "url": "https://reliefweb.int/report/sudan/sudan-crisis-situation-analysis-period-200426-260426",
+    "outline": "approximate, drawn by us"
    },
    "geometry": {
     "type": "Polygon",
@@ -321,7 +357,11 @@
    "properties": {
     "name": "Kharkiv region, Ukraine",
     "type": "conflict",
-    "source": "illustrative, hand-drawn"
+    "when": "ongoing, report of Jan 2026",
+    "ongoing": true,
+    "source": "UN OCHA, on UN video news",
+    "url": "https://media.un.org/unifeed/en/asset/d352/d3524142",
+    "outline": "approximate, drawn by us"
    },
    "geometry": {
     "type": "Polygon",
@@ -356,7 +396,11 @@
    "properties": {
     "name": "Mandalay, Myanmar",
     "type": "earthquake",
-    "source": "illustrative, hand-drawn"
+    "when": "Mar 2025",
+    "ongoing": false,
+    "source": "UN ReliefWeb",
+    "url": "https://reliefweb.int/disaster/eq-2025-000043-mmr",
+    "outline": "approximate, drawn by us"
    },
    "geometry": {
     "type": "Polygon",
@@ -391,7 +435,11 @@
    "properties": {
     "name": "Van, Turkey",
     "type": "earthquake",
-    "source": "illustrative, hand-drawn"
+    "when": "Oct 2011",
+    "ongoing": false,
+    "source": "US Geological Survey",
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/usp000j9rr/executive",
+    "outline": "approximate, drawn by us"
    },
    "geometry": {
     "type": "Polygon",
@@ -426,7 +474,11 @@
    "properties": {
     "name": "Leyte, Philippines",
     "type": "storm",
-    "source": "illustrative, hand-drawn"
+    "when": "Nov 2013",
+    "ongoing": false,
+    "source": "UN OCHA",
+    "url": "https://reliefweb.int/report/philippines/philippines-typhoon-haiyan-situation-report-no-8-14-november-2013",
+    "outline": "approximate, drawn by us"
    },
    "geometry": {
     "type": "Polygon",

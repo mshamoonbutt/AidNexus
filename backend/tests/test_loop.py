@@ -312,6 +312,14 @@ def test_an_organisation_joins_and_manages_only_itself(api):
     assert edit(name="Ravi Rescue Team").json()["recheck"] is True and "Ravi Rescue Team" not in names()  # new name: checked again
 
 
+def test_every_area_on_the_map_names_its_source(api):
+    z = api.get("/api/zones").json()
+    for f in z["declared"]["features"]:
+        p = f["properties"]
+        assert p["source"] and p["when"] and p["url"].startswith("https://"), p["name"]
+    assert z["live"] == [] and z["live_checked"] is None  # offline: "could not ask", not "no alerts"
+
+
 def test_risk_level_and_scenario():
     year = list(range(1, 366))  # past-year discharge: 1..365
     assert forecast.level(year, [300, 400]) == "high"   # above every day of the past year
@@ -348,7 +356,7 @@ def test_request_without_a_pin_is_placed_by_the_town_it_names(api, monkeypatch):
     api.act(api.alerts(nid)["Palestine Red Crescent Society"], "accept")
     n = api.staff()[nid]
     assert n["status"] == "assigned" and n["org_name"] == "Palestine Red Crescent Society"
-    assert "conflict zone: Gaza Strip" in n["verification"]["checks"][0]["detail"]
+    assert "conflict area: Gaza Strip" in n["verification"]["checks"][0]["detail"]
     assert api.sent[-1][1].startswith("المساعدة في الطريق.")  # reply in the person's language
 
 
@@ -409,7 +417,7 @@ def test_ai_refuses_a_proof_photo_that_does_not_show_the_delivery(api, monkeypat
 
 def test_people_with_no_signal_can_be_reported_by_others_and_silent_areas_are_listed(api):
     quiet = lambda: {s["name"]: s["why"] for s in api.get("/api/silent", headers=KEY).json()}
-    assert "no requests received" in quiet()["Ravi near Lahore"]  # a declared zone nobody has called from
+    assert "no requests received" in quiet()["Ravi near Lahore"]  # a reported area nobody has called from
     nid = api.post("/api/needs", data={**IN_FLOOD, "text": "my parents are stuck", "reporter": "relative"}).json()["id"]
     events = api.get(f"/api/needs/{nid}/events", headers=KEY).json()
     assert any(e["type"] == "reported_by" and "relative" in e["detail"] for e in events)

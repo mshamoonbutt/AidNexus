@@ -4,15 +4,17 @@ import type * as Leaflet from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { AREA, Area, HAZARD, KIND, Need, Org, STATUS, api } from "./lib";
 
-export type Live = { name: string; type: string; alert: string; lat: number; lng: number; radius_km: number };
+export type Live = { name: string; type: string; alert: string; lat: number; lng: number; radius_km: number; from?: string; url?: string | null };
+export type Zone = { name: string; type: string; when: string; ongoing: boolean; source: string; url: string; lat: number; lng: number };
+export type Known = { zones: Zone[]; live: Live[]; checked: number | null };
 export type RiverPoint = { name: string; lat: number; lng: number; level: string; peak_m3s: number; year_max_m3s: number };
 export const RISK: Record<string, string> = { high: "#dc2626", watch: "#f59e0b", none: "#94a3b8" };
 const WORLD: [number, number, number] = [28, 75, 2];
 
 /** One map for every page. `approx` draws needs as soft area circles (public, rounded coordinates). */
-export default function WorldMap({ needs, orgs, areas, risk, view, me, approx, onSelect, onLive, className = "" }: {
+export default function WorldMap({ needs, orgs, areas, risk, view, me, approx, onSelect, onKnown, className = "" }: {
   needs?: Need[]; orgs?: Org[]; areas?: Area[]; risk?: RiverPoint[]; view?: [number, number, number]; me?: { lat: number; lng: number; acc: number }; approx?: boolean;
-  onSelect?: (id: number) => void; onLive?: (live: Live[]) => void; className?: string;
+  onSelect?: (id: number) => void; onKnown?: (known: Known) => void; className?: string;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<{ L: typeof Leaflet; map: Leaflet.Map; layers: Record<string, Leaflet.LayerGroup> }>(null);
@@ -20,8 +22,8 @@ export default function WorldMap({ needs, orgs, areas, risk, view, me, approx, o
   const select = useRef(onSelect);
   select.current = onSelect;
   const follow = useRef(true); // keep the person in view until they move the map themselves
-  const live = useRef(onLive);
-  live.current = onLive;
+  const known = useRef(onKnown);
+  known.current = onKnown;
 
   useEffect(() => {
     let dead = false;
@@ -38,13 +40,18 @@ export default function WorldMap({ needs, orgs, areas, risk, view, me, approx, o
       if (!zones || dead) return;
       L.geoJSON(zones.declared, {
         style: (f) => ({ color: HAZARD[f?.properties.type]?.color ?? "#0ea5e9", weight: 1, fillOpacity: 0.12 }),
-        onEachFeature: (f, layer) => layer.bindTooltip(`${f.properties.name}: declared ${f.properties.type} zone (illustrative)`),
+        onEachFeature: (f, layer) => layer.bindTooltip(`${f.properties.name}: ${f.properties.type}, ${f.properties.when}. Source: ${f.properties.source}. Outline approximate.`),
       }).addTo(layers.zones);
       for (const e of zones.live as Live[]) {
         L.circle([e.lat, e.lng], { radius: e.radius_km * 1000, color: e.alert === "Red" ? "#b91c1c" : "#ea580c", weight: 1, dashArray: "4", fillOpacity: 0.08 })
-          .bindTooltip(`${e.name}: live ${e.alert.toLowerCase()} alert (GDACS)`).addTo(layers.zones);
+          .bindTooltip(`${e.name}: live ${e.alert.toLowerCase()} alert${e.from ? `, from ${e.from}` : ""}. Source: GDACS`).addTo(layers.zones);
       }
-      live.current?.(zones.live);
+      const middle = (ring: number[][], i: number) => ring.reduce((sum, p) => sum + p[i], 0) / ring.length;
+      known.current?.({
+        zones: zones.declared.features.map((f: { properties: Zone; geometry: { coordinates: number[][][] } }) =>
+          ({ ...f.properties, lat: middle(f.geometry.coordinates[0], 1), lng: middle(f.geometry.coordinates[0], 0) })),
+        live: zones.live, checked: zones.live_checked,
+      });
     });
     return () => { dead = true; map.current?.map.remove(); map.current = null; };
   }, []);
@@ -117,6 +124,38 @@ export default function WorldMap({ needs, orgs, areas, risk, view, me, approx, o
   return <div ref={el} className={`z-0 overflow-hidden rounded-3xl border border-orange-100 ${className}`} aria-label="Map of requests, organisations and alerts" />;
 }
 
+/** Says where every layer comes from, with a link to check it. */
+export function Sources({ known, onView }: { known?: Known; onView: (v: [number, number, number]) => void }) {
+  const link = "font-semibold text-brand-dark underline";
+  const list = (ongoing: boolean) => (
+    <ul className="mt-1 space-y-1.5">
+      {known?.zones.filter((z) => z.ongoing === ongoing).map((z) => (
+        <li key={z.name}>
+          <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: HAZARD[z.type]?.color }} />
+          <button data-keep onClick={() => onView([z.lat, z.lng, 8])} className="text-left font-semibold hover:underline">{z.name}</button>
+          <span className="block pl-4 text-gray-600"><span data-keep>{z.when}</span> · <a data-keep href={z.url} target="_blank" rel="noreferrer" className={link}>{z.source}</a></span>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <section className="card scroll-mt-32 !p-4 text-xs" id="sources">
+      <h2 className="text-sm font-extrabold">Where this map data comes from</h2>
+      <h3 className="mt-3 font-bold">Live disaster alerts</h3>
+      <p className="text-gray-600"><a data-keep href="https://www.gdacs.org" target="_blank" rel="noreferrer" className={link}>GDACS</a> <span>United Nations and European Commission. Orange and red alerts of the last 30 days, refreshed every 15 minutes.</span></p>
+      <h3 className="mt-3 font-bold">Ongoing crises</h3>
+      {list(true)}
+      <h3 className="mt-3 font-bold">Past disasters, used as demo examples</h3>
+      {list(false)}
+      <p className="mt-2 text-gray-600">The reports are real. The outlines are approximate and drawn by us, not official boundaries.</p>
+      <h3 className="mt-3 font-bold">River forecast</h3>
+      <p className="text-gray-600"><a data-keep href="https://open-meteo.com/en/docs/flood-api" target="_blank" rel="noreferrer" className={link}>Open-Meteo Flood API</a> <span>A computer model of river flow, not river gauges.</span></p>
+      <h3 className="mt-3 font-bold">Areas marked by people</h3>
+      <p className="text-gray-600">Reports from the public. Dashed until staff confirm them.</p>
+    </section>
+  );
+}
+
 export function Legend({ river }: { river?: boolean }) {
   return (
     <ul className="space-y-1 text-xs text-gray-600">
@@ -125,7 +164,7 @@ export function Legend({ river }: { river?: boolean }) {
         <li key={k}><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: STATUS[k].color }} />{STATUS[k].label}</li>
       ))}
       <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-gray-900 bg-white" />Organisation <span className="mx-1.5 inline-block h-2.5 w-2.5 rounded-full bg-purple-500" />Citizen offer</li>
-      <li className="pt-1 font-semibold">Declared crisis zones (illustrative)</li>
+      <li className="pt-1 font-semibold">Reported crisis areas (approximate outline)</li>
       {["flood", "conflict", "wildfire", "earthquake", "storm"].map((k) => (
         <li key={k}><span className="mr-1.5 inline-block h-2.5 w-3.5 rounded-sm" style={{ background: HAZARD[k].color, opacity: 0.45 }} />{HAZARD[k].label}</li>
       ))}

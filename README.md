@@ -19,7 +19,7 @@ voice note / photo / location ─► understand ─► verify ─► alert all �
 
 1. **Understand.** One multimodal model call turns a voice note and photos into a structured
    need: language, category, kind of disaster, people and urgency.
-2. **Verify.** Independent checks: is the location inside a declared crisis zone or a live
+2. **Verify.** Independent checks: is the location inside a reported crisis area or a live
    worldwide disaster alert, has this photo been
    used before, does the person already have an open request, does the photo match the claim.
    Doubtful cases go to a person.
@@ -46,7 +46,7 @@ unserved areas, review queue, river forecast), and an **organisation portal**.
 | River forecast | Real model data from the Open-Meteo Flood API, live or replayed for a past date. Model output, not gauge readings. |
 | Organisations | Real names, **illustrative stock and locations**. They are not partners and are never contacted. |
 | Disaster alerts | Real, live: orange and red alerts worldwide from GDACS. |
-| Declared crisis zones | **Hand-drawn boxes** for the demo (floods, wildfire, earthquakes, storm, conflict zones), not official boundaries. |
+| Reported crisis areas | Real events, each linked to its source on the map (UN OCHA citing NDMA and PDMA, ReliefWeb, USGS, AIDR, and two news reports). Some are past disasters used as examples. The **outlines are drawn by us**, not official boundaries, and the list is updated by hand. |
 | Place names | Real geocoding through OpenStreetMap Nominatim. |
 | Coordination scenario | **Simulation** on seeded needs; assumptions are in `backend/app/scenario.py`. |
 | Sign-in | One shared staff key for staff pages, one private key per organisation; not real accounts. |

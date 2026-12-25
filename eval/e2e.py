@@ -214,7 +214,7 @@ def without_ai():
     r = api.get("/api/risk").json()
     check("River forecast (live)", r["points"], ", ".join(f"{p['name']}: {p['level']}" for p in r["points"][:4]))
     z = api.get("/api/zones").json()
-    check("Live disaster alerts (GDACS)", "live" in z, f"{len(z['live'])} orange or red alerts now, {len(z['declared']['features'])} declared zones")
+    check("Live disaster alerts (GDACS)", "live" in z, f"{len(z['live'])} orange or red alerts now, {len(z['declared']['features'])} reported areas")
     codes = [api.get(p).status_code for p in ("/api/needs", "/api/silent", "/api/brief")]
     check("Staff pages are locked without the key", all(c in (401, 403) for c in codes), codes)
 

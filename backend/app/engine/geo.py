@@ -101,7 +101,7 @@ def in_ring(lat, lng, ring):
     return inside
 
 
-_events = {"at": 0.0, "list": []}
+_events = {"at": 0.0, "ok": None, "list": []}  # at: last try, ok: last time GDACS answered
 
 
 def live_events():
@@ -116,22 +116,29 @@ def live_events():
             r.raise_for_status()
             _events["list"] = [
                 {"name": f["properties"]["name"], "type": EVENT[f["properties"]["eventtype"]],
-                 "alert": f["properties"]["alertlevel"], "lng": f["geometry"]["coordinates"][0],
+                 "alert": f["properties"]["alertlevel"], "from": (f["properties"].get("fromdate") or "")[:10],
+                 "url": (f["properties"].get("url") or {}).get("report"), "lng": f["geometry"]["coordinates"][0],
                  "lat": f["geometry"]["coordinates"][1],
                  "radius_km": RADIUS_KM[f["properties"]["eventtype"]]}
                 for f in r.json().get("features", [])
                 if f["properties"].get("eventtype") in RADIUS_KM and f["geometry"]["type"] == "Point"]
+            _events["ok"] = time.time()
         except (httpx.HTTPError, ValueError, KeyError):
-            pass  # keep the last good list; the declared zones still work
+            pass  # keep the last good list; the listed areas still work
         _events["at"] = time.time()
     return _events["list"]
 
 
+def live_checked():
+    """When GDACS last answered, or None: 'no alerts' and 'could not ask' must not look the same."""
+    return _events["ok"]
+
+
 def crisis_at(lat, lng):
-    """(type, short description) of the declared zone or live alert covering this point, or None."""
+    """(type, short description) of the reported area or live alert covering this point, or None."""
     for f in load("zones.geojson")["features"]:
         if in_ring(lat, lng, f["geometry"]["coordinates"][0]):
-            return f['properties']['type'], f"declared {f['properties']['type']} zone: {f['properties']['name']}"
+            return f['properties']['type'], f"reported {f['properties']['type']} area: {f['properties']['name']} (source: {f['properties']['source']})"
     for e in live_events():
         if km(lat, lng, e["lat"], e["lng"]) <= e["radius_km"]:
             return e['type'], f"live {e['alert'].lower()} alert: {e['name']}"

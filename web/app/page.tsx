@@ -6,7 +6,7 @@ const ROLES = [["/help", "Report a need"], ["/give", "I want to help"], ["/ngo",
 const STEPS = [["Ask", "The person"], ["Understand", "AI"], ["Check", "Fixed checks and AI"], ["Alert", "Every team that can help, first to accept goes"], ["Deliver", "The team, photo checked by AI"]];
 const CASE = [
   ["09:14", "Understood: rescue, five people, Lahore"],
-  ["09:15", "Checked: inside a declared flood zone"],
+  ["09:15", "Checked: inside a reported flood area"],
   ["09:15", "Alerted: 4 teams with a free boat"],
   ["09:17", "Accepted first by one team, closed for the rest"],
   ["10:02", "Closed with a photo from the team"],

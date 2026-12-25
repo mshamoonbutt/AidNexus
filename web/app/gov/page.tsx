@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { AREA, Area, KIND, Need, Org, STATUS, ago, api, useApi } from "../lib";
 import { KeyGate, PageHead } from "../parts";
-import WorldMap, { Legend, RISK, RiverPoint } from "../worldmap";
+import WorldMap, { Known, Legend, Sources, RISK, RiverPoint } from "../worldmap";
 
 type Risk = { date: string; replay: boolean; points: (RiverPoint & { districts: string[] })[]; preposition: { point: string; kind: string; org: string; free: number; km: number }[] };
 type Side = { served: number; unserved: number; duplicate_trips: number; urgent_unserved: number };
@@ -24,6 +24,7 @@ export default function Government() {
     body.append("confirmed", String(!a.confirmed));
     api(`/api/areas/${a.id}/confirm`, { method: "POST", body }).then(reloadAreas);
   };
+  const [known, setKnown] = useState<Known>();
   const [scenario, setScenario] = useState<Scenario>();
   const [brief, setBrief] = useState<{ headline: string; priorities: string[] } | "loading" | string>();
   if (error) return <main className="mx-auto w-full max-w-7xl px-4 py-10"><KeyGate error={error} /></main>;
@@ -49,8 +50,9 @@ export default function Government() {
       </section>
       <div className="grid gap-4 lg:grid-cols-[1fr_24rem]">
         <div className="space-y-4">
-          <WorldMap needs={all} orgs={orgs} areas={areas} risk={risk?.points} view={view} className="h-[50vh] lg:h-[60vh]" />
+          <WorldMap needs={all} orgs={orgs} areas={areas} risk={risk?.points} view={view} onKnown={setKnown} className="h-[50vh] lg:h-[60vh]" />
           <section className={panel}><Legend river /></section>
+          <Sources known={known} onView={setView} />
           <section className={panel}>
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-extrabold">Coordination scenario</h2>

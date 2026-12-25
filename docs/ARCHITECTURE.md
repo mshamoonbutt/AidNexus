@@ -24,7 +24,7 @@ with no account and one deploy.)
 | `engine/verify.py` | independent checks, score, review rule, photo hash |
 | `engine/allocate.py` | deterministic list of who is alerted, and why |
 | `engine/pipeline.py` | `process`, `try_allocate` (alerts), `org_action` (accept, decline, done), `review` |
-| `engine/geo.py` | distance, geocoding (Nominatim), declared zones, live alerts (GDACS) |
+| `engine/geo.py` | distance, geocoding (Nominatim), reported areas with sources, live alerts (GDACS) |
 | `whatsapp.py` | Twilio inbound for WhatsApp and SMS (collects messages into one need), outbound, media |
 | `store.py` | upload limits, allowed types, generated filenames |
 | `forecast.py` | river risk levels and pre-positioning suggestions |
@@ -62,7 +62,7 @@ With neither, the person is asked where they are and the same need resumes when 
 The public area name comes from reverse geocoding coordinates rounded to about 1 km.
 
 **verify.** Checks, each stored with pass/fail and a detail:
-`location` (inside a declared crisis zone from `data/zones.geojson`, or inside a live orange/red
+`location` (inside a reported crisis area from `data/zones.geojson`, or inside a live orange/red
 GDACS alert; for `rescue` the absence of any known crisis counts against it, for everyday
 shelter and food needs it is neutral), `photo_unique` (difference hash against earlier photos),
 `single_request`, `photo_matches`.
@@ -103,7 +103,7 @@ Public:
 ```
 GET  /api/public/needs            the feed: verified needs only, district level, no personal data
 GET  /api/orgs                    directory, live capacity, track record
-GET  /api/zones                   declared crisis zones (GeoJSON) + live GDACS alerts
+GET  /api/zones                   reported crisis areas with source and link (GeoJSON) + live GDACS alerts
 GET  /api/risk?country=PK&on=YYYY-MM-DD   risk points + pre-positioning (date = replay)
 GET  /api/scenario                simulation numbers
 GET  /api/media/{id}              proof photos (need photos require the key)
@@ -140,7 +140,7 @@ PATCH /api/orgs/{id}              phone, verified (staff check of an organisatio
 ## What makes it work in any country
 
 Nothing in the engine is tied to Pakistan. Per country you add: organisations and their stock,
-any declared zones, and river points for the forecast. Languages, geocoding, and live disaster
+any reported crisis areas with their source, and river points for the forecast. Languages, geocoding, and live disaster
 alerts need no setup. Tried with the real model on requests in Urdu, Punjabi,
 Sindhi, Pashto, Arabic (Gaza), Mandarin (Wuhan), Turkish and English.
 

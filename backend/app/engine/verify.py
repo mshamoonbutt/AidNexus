@@ -47,7 +47,7 @@ def run(c, need, u) -> dict:
         if where:
             add("location", True, f"inside a {where[1]}")
         elif u.category in LOCATION_REQUIRED:
-            add("location", False, "no declared crisis zone or live disaster alert here")
+            add("location", False, "no reported crisis area or live disaster alert here")
         # shelter or food needs outside a known crisis are neither helped nor hurt by location
 
     dup = None
