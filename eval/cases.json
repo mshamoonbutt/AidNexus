@@ -1,1 +1,26 @@
-[]
+[
+{"id": "urdu_01", "language": "Urdu", "text": "ہمارے گھر میں سیلاب کا پانی آ گیا ہے، ہم پانچ لوگ چھت پر ہیں، جلدی کشتی بھیجیں", "expect": {"category": "rescue", "hazard": "flood", "people_count": 5}},
+{"id": "urdu_02", "language": "Urdu", "text": "زلزلے میں ہمارا گھر گر گیا، سات لوگ ہیں، رات گزارنے کی کوئی جگہ نہیں", "expect": {"category": "shelter", "hazard": "earthquake", "people_count": 7}},
+{"id": "urdu_03", "language": "Urdu", "text": "میری والدہ کی انسولین ختم ہو گئی ہے، سیلاب کی وجہ سے دکانیں بند ہیں", "expect": {"category": "medical", "hazard": "flood", "people_count": 1}},
+{"id": "urdu_04", "language": "Urdu", "text": "سیلاب کے بعد بیس لوگ اسکول میں ہیں، دو دن سے کھانا نہیں ملا", "expect": {"category": "food", "hazard": "flood", "people_count": 20}},
+{"id": "punjabi_01", "language": "Punjabi", "text": "ہڑ دا پانی گھر وچ آ گیا اے، اسی چار جنے چھت تے بیٹھے آں، سانوں کڈھو", "expect": {"category": "rescue", "hazard": "flood", "people_count": 4}},
+{"id": "punjabi_02", "language": "Punjabi", "text": "ساڈے پنڈ وچ ہڑ توں بعد پندرہ بندیاں کول کھان نوں کجھ نہیں", "expect": {"category": "food", "hazard": "flood", "people_count": 15}},
+{"id": "sindhi_01", "language": "Sindhi", "text": "ٻوڏ ۾ اسان جو گهر ڊهي پيو، اسان ڇهه ماڻهو آهيون، رهڻ جي جاءِ ناهي", "expect": {"category": "shelter", "hazard": "flood", "people_count": 6}},
+{"id": "sindhi_02", "language": "Sindhi", "text": "ٻوڏ جو پاڻي وڌي رهيو آهي، ٽي ٻار ڇت تي ڦاٿل آهن، ٻيڙي موڪليو", "expect": {"category": "rescue", "hazard": "flood", "people_count": 3}},
+{"id": "pashto_01", "language": "Pashto", "text": "سیلاب راغلی، موږ اته کسان په چت ولاړ یو، بېړۍ راولېږئ", "expect": {"category": "rescue", "hazard": "flood", "people_count": 8}},
+{"id": "pashto_02", "language": "Pashto", "text": "په زلزله کې زموږ کور ړنګ شو، پنځه کسان یو او د اوسېدو ځای نه لرو", "expect": {"category": "shelter", "hazard": "earthquake", "people_count": 5}},
+{"id": "arabic_01", "language": "Arabic", "text": "قصف المبنى وأربعة أشخاص عالقون تحت الأنقاض، نسمع أصواتهم", "expect": {"category": "rescue", "hazard": "conflict", "people_count": 4}},
+{"id": "arabic_02", "language": "Arabic", "text": "نحن ثلاثون نازحا بسبب الحرب ولم نأكل منذ يومين", "expect": {"category": "food", "hazard": "conflict", "people_count": 30}},
+{"id": "spanish_01", "language": "Spanish", "text": "Hubo un terremoto y dos personas están atrapadas bajo los escombros", "expect": {"category": "rescue", "hazard": "earthquake", "people_count": 2}},
+{"id": "spanish_02", "language": "Spanish", "text": "El huracán destruyó nuestra casa, somos seis y no tenemos dónde dormir", "expect": {"category": "shelter", "hazard": "storm", "people_count": 6}},
+{"id": "french_01", "language": "French", "text": "Le feu de forêt approche, nous sommes quatre et la route est coupée, venez nous chercher", "expect": {"category": "rescue", "hazard": "wildfire", "people_count": 4}},
+{"id": "french_02", "language": "French", "text": "Trois blessés après le séisme, nous avons besoin d'un médecin", "expect": {"category": "medical", "hazard": "earthquake", "people_count": 3}},
+{"id": "turkish_01", "language": "Turkish", "text": "Depremde bina çöktü, içeride üç kişi var, seslerini duyuyoruz", "expect": {"category": "rescue", "hazard": "earthquake", "people_count": 3}},
+{"id": "turkish_02", "language": "Turkish", "text": "Depremden sonra on kişi dışarıda kalıyoruz, çadır lazım", "expect": {"category": "shelter", "hazard": "earthquake", "people_count": 10}},
+{"id": "bengali_01", "language": "Bengali", "text": "বন্যায় আমাদের ঘর ডুবে গেছে, আমরা সাতজন ছাদে আছি, নৌকা পাঠান", "expect": {"category": "rescue", "hazard": "flood", "people_count": 7}},
+{"id": "bengali_02", "language": "Bengali", "text": "ঘূর্ণিঝড়ের পর বারোজন মানুষের খাবার ও পানি নেই", "expect": {"category": "food", "hazard": "storm", "people_count": 12}},
+{"id": "english_01", "language": "English", "text": "The bushfire took our house last night, four of us are sleeping in the car", "expect": {"category": "shelter", "hazard": "wildfire", "people_count": 4}},
+{"id": "english_02", "language": "English", "text": "The road is gone after the landslide and my grandmother needs to get to hospital for dialysis, two of us", "expect": {"category": "transport", "hazard": "landslide", "people_count": 2}},
+{"id": "roman_urdu_01", "language": "Roman Urdu", "text": "Selab ka pani ghar mein aa gaya hai, hum nau log chhat par hain, kashti bhejo", "expect": {"category": "rescue", "hazard": "flood", "people_count": 9}},
+{"id": "roman_urdu_02", "language": "Roman Urdu", "text": "Selab ke baad hamare paas khane ko kuch nahi, das log hain", "expect": {"category": "food", "hazard": "flood", "people_count": 10}}
+]
