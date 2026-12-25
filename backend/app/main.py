@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import secrets
@@ -13,7 +14,7 @@ from fastapi import (BackgroundTasks, Depends, FastAPI, Form, Header, HTTPExcept
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, StringConstraints
-from typing import Annotated
+from typing import Annotated, Literal
 from twilio.request_validator import RequestValidator
 from twilio.twiml.messaging_response import MessagingResponse
 
@@ -40,8 +41,8 @@ def seed():
         if c.execute("SELECT 1 FROM orgs LIMIT 1").fetchone():
             return
         for o in geo.load("orgs.json"):
-            oid = c.execute("INSERT INTO orgs (name, type, city, lat, lng) VALUES (?,?,?,?,?)",
-                            (o["name"], o["type"], o["city"], o["lat"], o["lng"])).lastrowid
+            oid = c.execute("INSERT INTO orgs (name, type, city, country, lat, lng) VALUES (?,?,?,?,?,?)",
+                            (o["name"], o["type"], o["city"], o["country"], o["lat"], o["lng"])).lastrowid
             for r in o["resources"]:
                 c.execute("INSERT INTO resources (org_id, kind, capacity, lat, lng) VALUES (?,?,?,?,?)",
                           (oid, r["kind"], r["capacity"], o["lat"], o["lng"]))
@@ -49,9 +50,36 @@ def seed():
 
 def staff(x_admin_key: str = Header(default="")):
     """Authority and org surfaces. ponytail: one shared demo key; real per-user auth before a pilot."""
-    key = os.environ.get("ADMIN_KEY")
-    if not key or x_admin_key != key:
+    if not is_staff(x_admin_key):
         raise HTTPException(401, "admin key required")
+
+
+def is_staff(key):
+    want = os.environ.get("ADMIN_KEY")
+    return bool(want) and secrets.compare_digest(key.encode(), want.encode())
+
+
+def hashed(key):  # keys are long and random, so a plain hash is enough; the key itself is never stored
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def own_org(c, key):
+    """The organisation a private organisation key belongs to, or None."""
+    r = c.execute("SELECT id FROM orgs WHERE key_hash=?", (hashed(key),)).fetchone() if key else None
+    return r and r["id"]
+
+
+def org_access(org_id: int, x_admin_key: str = Header(default=""), x_org_key: str = Header(default="")):
+    """An organisation manages itself and nobody else; staff can open any (demo sign-in)."""
+    with db() as c:
+        if not is_staff(x_admin_key) and own_org(c, x_org_key) != org_id:
+            raise HTTPException(401, "organisation key required")
+
+
+def assignment_access(assignment_id: int, x_admin_key: str = Header(default=""), x_org_key: str = Header(default="")):
+    with db() as c:
+        a = c.execute("SELECT org_id FROM assignments WHERE id=?", (assignment_id,)).fetchone()
+    org_access(a["org_id"] if a else -1, x_admin_key, x_org_key)
 
 
 async def read_uploads(files):
@@ -71,19 +99,19 @@ async def read_uploads(files):
 
 NEED_SQL = """
 SELECT n.*, a.id AS assignment_id, a.reason, a.status AS assignment_status, o.name AS org_name,
-  (SELECT COALESCE(SUM(amount),0) FROM pledges WHERE need_id=n.id) AS pledged,
+  (SELECT COUNT(*) FROM assignments WHERE need_id=n.id AND status='offered') AS alerted,
   (SELECT id FROM media WHERE need_id=n.id AND kind='proof' ORDER BY id DESC LIMIT 1) AS proof_id
 FROM needs n
 LEFT JOIN assignments a ON a.id = (SELECT MAX(id) FROM assignments WHERE need_id=n.id
-                                   AND status!='declined')
+                                   AND status IN ('accepted','done'))
 LEFT JOIN orgs o ON o.id = a.org_id
-WHERE n.status != 'draft' ORDER BY n.id DESC LIMIT 500"""
+WHERE n.status != 'draft' ORDER BY n.created_at DESC LIMIT 500"""
 
 REPORTERS = {"self": "", "onsite": "Reported by someone with or near the people affected",
              "relative": "Reported by a relative who is somewhere else"}
 
-PUBLIC = ("id", "created_at", "category", "summary_en", "district", "urgency", "people_count",
-          "amount", "currency", "pledged", "status", "org_name", "reason", "proof_id")
+PUBLIC = ("id", "created_at", "category", "summary_en", "district", "country", "urgency", "people_count",
+          "alerted", "status", "org_name", "reason", "proof_id")
 
 
 def needs_rows():
@@ -103,7 +131,7 @@ def public_needs():
             continue  # unverified requests are never published
         v = r["verification"] or {}
         out.append({**{k: r[k] for k in PUBLIC}, "score": v.get("score"), "demo": bool(r["scenario"]),
-                    "hard_to_reach": bool(v.get("hard_to_reach")),
+                    "hard_to_reach": bool(v.get("hard_to_reach")), "hazard": v.get("hazard"),
                     # about 11 km: enough for a public map, not enough to find a household
                     "area_lat": None if r["lat"] is None else round(r["lat"], 1),
                     "area_lng": None if r["lng"] is None else round(r["lng"], 1),
@@ -124,16 +152,20 @@ def need_events(need_id: int):
 
 
 @app.get("/api/orgs")
-def orgs():
-    """Directory with live capacity and a track record computed from closed missions."""
+def orgs(x_admin_key: str = Header(default=""), x_org_key: str = Header(default="")):
+    """Directory with live capacity and a track record computed from closed missions. A newly
+    registered organisation is visible to itself and to staff only, until staff have checked it."""
     with db() as c:
+        mine = own_org(c, x_org_key) or 0
         out = [dict(r) for r in c.execute(
-            "SELECT o.id, o.name, o.type, o.city, o.lat, o.lng, o.verified, "
+            "SELECT o.id, o.name, o.type, o.city, o.country, o.about, o.lat, o.lng, o.verified, "
             "(SELECT COUNT(*) FROM assignments WHERE org_id=o.id AND status='done') AS delivered, "
             "(SELECT COUNT(*) FROM assignments WHERE org_id=o.id AND status='declined') AS declined, "
-            "(SELECT COUNT(*) FROM assignments WHERE org_id=o.id AND status IN ('offered','accepted')) "
+            "(SELECT COUNT(*) FROM assignments WHERE org_id=o.id AND status='offered') AS alerts, "
+            "(SELECT COUNT(*) FROM assignments WHERE org_id=o.id AND status='accepted') "
             "AS open, (SELECT ROUND(AVG(done_at-created_at)/60) FROM assignments WHERE org_id=o.id "
-            "AND status='done') AS avg_minutes FROM orgs o ORDER BY o.name")]
+            "AND status='done') AS avg_minutes FROM orgs o WHERE o.verified=1 OR o.type='citizen' OR ? OR o.id=? "
+            "ORDER BY o.name", (is_staff(x_admin_key), mine))]
         res = [dict(r) for r in c.execute(
             "SELECT id, org_id, kind, capacity, capacity_used FROM resources WHERE active=1")]
     for o in out:
@@ -141,14 +173,19 @@ def orgs():
     return out
 
 
-@app.get("/api/orgs/{org_id}/missions", dependencies=[Depends(staff)])
+@app.get("/api/orgs/{org_id}/missions", dependencies=[Depends(org_access)])
 def missions(org_id: int):
     with db() as c:
-        return [dict(r) for r in c.execute(
+        rows = [dict(r) for r in c.execute(
             "SELECT a.id, a.status, a.reason, a.units, a.created_at, n.id AS need_id, n.summary_en, "
-            "n.category, n.urgency, n.people_count, n.lat, n.lng, n.district, "
+            "json_extract(n.verification, '$.hazard') AS hazard, n.category, n.urgency, n.people_count, n.lat, n.lng, n.district, "
             "json_extract(n.verification, '$.helper_brief') AS brief FROM assignments a "
-            "JOIN needs n ON n.id=a.need_id WHERE a.org_id=? ORDER BY a.id DESC", (org_id,))]
+            "JOIN needs n ON n.id=a.need_id WHERE a.org_id=? ORDER BY a.status='accepted' DESC, "
+            "a.status='offered' DESC, a.id DESC", (org_id,))]
+    for r in rows:
+        if r["status"] not in ("accepted", "done"):  # many teams are alerted; only the one that goes gets the pin
+            r["lat"] = r["lng"] = None
+    return rows
 
 
 @app.get("/api/brief", dependencies=[Depends(staff)])
@@ -298,7 +335,7 @@ def mark_area(kind: str = Form(), reporter: str = Form("onsite"), note: str = Fo
     with db() as c:
         rid = c.execute(
             "INSERT INTO area_reports (created_at, lat, lng, place, kind, note, reporter) VALUES (?,?,?,?,?,?,?)",
-            (time.time(), round(lat, 3), round(lng, 3), geo.district(lat, lng), kind, note.strip()[:300],
+            (time.time(), round(lat, 3), round(lng, 3), geo.place(lat, lng)[0], kind, note.strip()[:300],
              reporter)).lastrowid
     return {"id": rid}
 
@@ -371,9 +408,9 @@ def track_need(track: str):
     with db() as c:
         n = tracked(c, track)
         org = c.execute("SELECT o.name FROM assignments a JOIN orgs o ON o.id=a.org_id WHERE "
-                        "a.need_id=? AND a.status!='declined' ORDER BY a.id DESC LIMIT 1", (n["id"],)).fetchone()
+                        "a.need_id=? AND a.status IN ('accepted','done') ORDER BY a.id DESC LIMIT 1", (n["id"],)).fetchone()
+        alerted = c.execute("SELECT COUNT(*) FROM assignments WHERE need_id=? AND status='offered'", (n["id"],)).fetchone()[0]
         unserved = c.execute("SELECT 1 FROM events WHERE need_id=? AND type='unserved'", (n["id"],)).fetchone()
-        pledged = c.execute("SELECT COALESCE(SUM(amount),0) FROM pledges WHERE need_id=?", (n["id"],)).fetchone()[0]
     status, waiting = n["status"], None
     if status in ("draft", "new"):
         if n["lat"] is None and n["summary_en"]:
@@ -388,8 +425,9 @@ def track_need(track: str):
     elif status == "flagged":
         waiting, message = "review", "A person is checking your request. This can take a little longer."
     elif status == "verified":
-        if n["amount"] and pledged < n["amount"]:
-            waiting, message = "funding", "Your request is verified and visible to donors."
+        if alerted:
+            message = (f"Your request is verified. {alerted} teams nearby were alerted. The first to accept will come."
+                       if alerted > 1 else "Your request is verified. A team nearby was alerted.")
         elif unserved:
             waiting, message = "help", "Your request is verified. No helper is free nearby yet; the authorities can see it."
         else:
@@ -400,6 +438,9 @@ def track_need(track: str):
         message = f"Delivered by {org['name']}." if org else "Delivered."
     else:
         message = "We could not confirm this request. Contact local services if you are in danger."
+        if "outside disaster relief" in (n["verification"] or ""):
+            message = ("AidNexus is for disasters and emergencies. We cannot help with medicines, bills or money. "
+                       "Please ask a hospital or a local welfare office.")
     return {"id": n["id"], "status": status, "waiting": waiting, "message": message,
             "summary": n["summary_en"], "area": n["district"]}
 
@@ -423,13 +464,6 @@ def track_location(track: str, background: BackgroundTasks, lat: float | None = 
     return {"ok": True}
 
 
-@app.post("/api/needs/{need_id}/pledge")
-def pledge(need_id: int, amount: float = Form(gt=0, le=10_000_000), donor_name: str = Form("Anonymous")):
-    if not pipeline.pledge(need_id, donor_name[:80], amount):
-        raise HTTPException(409, "this need is not open for pledges")
-    return {"ok": True, "mock": True}
-
-
 @app.post("/api/needs/{need_id}/review", dependencies=[Depends(staff)])
 def review(need_id: int, approve: bool = Form()):
     if not pipeline.review(need_id, approve):
@@ -437,7 +471,7 @@ def review(need_id: int, approve: bool = Form()):
     return {"ok": True}
 
 
-@app.post("/api/assignments/{assignment_id}/{action}", dependencies=[Depends(staff)])
+@app.post("/api/assignments/{assignment_id}/{action}", dependencies=[Depends(assignment_access)])
 async def assignment_action(assignment_id: int, action: str, proof: UploadFile | None = None):
     if action not in ("accept", "decline", "done"):
         raise HTTPException(404)
@@ -449,29 +483,97 @@ async def assignment_action(assignment_id: int, action: str, proof: UploadFile |
     return {"message": pipeline.org_action(assignment_id, action, saved)}
 
 
-@app.post("/api/resources")
-def add_resource(kind: str = Form(), capacity: int = Form(gt=0, le=10_000), name: str = Form(),
-                 lat: float | None = Form(None), lng: float | None = Form(None), place: str = Form(""),
-                 org_id: int | None = Form(None), x_admin_key: str = Header(default="")):
-    """An org adds stock (staff), or a citizen offers a room, vehicle or supplies (open, unverified).
-    Location is a pin or a place name."""
-    if kind not in ("boat", "vehicle", "shelter", "food_packs", "medical_team", "pharmacy"):
-        raise HTTPException(400, "unknown kind")
+Kind = Literal["boat", "vehicle", "shelter", "food_packs", "medical_team", "rescue_team"]
+
+
+def spot(lat, lng, place):
+    """A pin or a place name to (lat, lng, area name, country code)."""
     if lat is None or lng is None:
-        spot = geo.locate(place) if place.strip() else None
-        if spot is None:
+        found = geo.locate(place) if place.strip() else None
+        if found is None:
             raise HTTPException(400, "share your location or type a town we can find")
-        lat, lng = spot
+        lat, lng = found
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        raise HTTPException(400, "bad coordinates")
+    return lat, lng, *geo.place(lat, lng)
+
+
+@app.post("/api/resources")
+def add_resource(kind: Kind = Form(), capacity: int = Form(gt=0, le=10_000), name: str = Form(),
+                 lat: float | None = Form(None), lng: float | None = Form(None), place: str = Form("")):
+    """A citizen offers a room, vehicle or supplies (open, unverified)."""
+    lat, lng, area, country = spot(lat, lng, place)
     with db() as c:
-        if org_id is not None:
-            staff(x_admin_key)
-        else:
-            org_id = c.execute(
-                "INSERT INTO orgs (name, type, verified, city, lat, lng) VALUES (?, 'citizen', 0, ?, ?, ?)",
-                (name[:80], geo.district(lat, lng), lat, lng)).lastrowid
+        org_id = c.execute(
+            "INSERT INTO orgs (name, type, verified, city, country, lat, lng) VALUES (?, 'citizen', 0, ?, ?, ?, ?)",
+            (name[:80], area, country, lat, lng)).lastrowid
         rid = c.execute("INSERT INTO resources (org_id, kind, capacity, lat, lng) VALUES (?,?,?,?,?)",
                         (org_id, kind, capacity, lat, lng)).lastrowid
     return {"id": rid, "org_id": org_id}
+
+
+OrgName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=80)]
+
+
+def name_taken(c, name, org_id=0):
+    return c.execute("SELECT 1 FROM orgs WHERE type!='citizen' AND lower(name)=lower(?) AND id!=?", (name, org_id)).fetchone()
+
+
+@app.post("/api/orgs")
+def register_org(name: OrgName = Form(), about: str = Form("", max_length=400), lat: float | None = Form(None),
+                 lng: float | None = Form(None), place: str = Form("")):
+    """An organisation joins. It can fill in its profile and stock at once, but it gets no alerts and
+    is not listed until staff have checked it. The key is shown once and only its hash is kept.
+    ponytail: open endpoint with no rate limit; add one, and real accounts, before a pilot."""
+    lat, lng, area, country = spot(lat, lng, place)
+    key = secrets.token_urlsafe(18)
+    with db() as c:
+        if name_taken(c, name):
+            raise HTTPException(409, "an organisation with this name is already registered")
+        org_id = c.execute("INSERT INTO orgs (name, type, verified, city, country, about, key_hash, lat, lng) "
+                           "VALUES (?, 'ngo', 0, ?, ?, ?, ?, ?, ?)",
+                           (name, area, country, about.strip(), hashed(key), lat, lng)).lastrowid
+    return {"id": org_id, "key": key}
+
+
+@app.get("/api/my-org")
+def my_org(x_org_key: str = Header(default="")):
+    """Sign in with an organisation key: which organisation is it?"""
+    with db() as c:
+        org_id = own_org(c, x_org_key)
+    if org_id is None:
+        raise HTTPException(401, "this key does not belong to any organisation")
+    return {"id": org_id}
+
+
+@app.put("/api/orgs/{org_id}/profile", dependencies=[Depends(org_access)])
+def edit_profile(org_id: int, name: OrgName = Form(), about: str = Form("", max_length=400),
+                 lat: float | None = Form(None), lng: float | None = Form(None), place: str = Form(""),
+                 x_admin_key: str = Header(default="")):
+    """A new name or base changes who gets sent where, so staff check the organisation again."""
+    moved = spot(lat, lng, place) if place.strip() or lat is not None else None
+    with db() as c:
+        o = c.execute("SELECT name FROM orgs WHERE id=?", (org_id,)).fetchone()
+        if o is None:
+            raise HTTPException(404)
+        if name_taken(c, name, org_id):
+            raise HTTPException(409, "an organisation with this name is already registered")
+        c.execute("UPDATE orgs SET name=?, about=? WHERE id=?", (name, about.strip(), org_id))
+        if moved:
+            c.execute("UPDATE orgs SET lat=?, lng=?, city=?, country=? WHERE id=?", (*moved, org_id))
+            c.execute("UPDATE resources SET lat=?, lng=? WHERE org_id=?", (*moved[:2], org_id))
+        recheck = (moved or name != o["name"]) and not is_staff(x_admin_key)
+        if recheck:
+            c.execute("UPDATE orgs SET verified=0 WHERE id=?", (org_id,))
+    return {"ok": True, "recheck": bool(recheck)}
+
+
+@app.put("/api/orgs/{org_id}/stock", dependencies=[Depends(org_access)])
+def set_stock(org_id: int, kind: Kind = Form(), capacity: int = Form(ge=0, le=100_000)):
+    problem = pipeline.set_stock(org_id, kind, capacity)
+    if problem:
+        raise HTTPException(409, problem)
+    return {"ok": True}
 
 
 @app.patch("/api/orgs/{org_id}", dependencies=[Depends(staff)])
@@ -482,6 +584,8 @@ def update_org(org_id: int, phone: str | None = Form(None), verified: bool | Non
             c.execute("UPDATE orgs SET phone=? WHERE id=?", (phone, org_id))
         if verified is not None:
             c.execute("UPDATE orgs SET verified=? WHERE id=?", (int(verified), org_id))
+    if verified:
+        pipeline.retry_waiting()
     return {"ok": True}
 
 

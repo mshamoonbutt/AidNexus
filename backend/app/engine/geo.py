@@ -60,20 +60,22 @@ def _nominatim(path, **params):
 def _reverse(lat, lng):
     a = _nominatim("reverse", lat=lat, lon=lng, zoom=8).get("address", {})
     region = next((a[k] for k in ("city", "county", "district", "state_district", "state") if k in a), None)
-    return ", ".join(x for x in (region, a.get("country")) if x) or None
+    return ", ".join(x for x in (region, a.get("country")) if x) or None, a.get("country_code")
 
 
-def district(lat, lng):
-    """Region name for the public feed. Only coordinates rounded to about 1 km leave the server."""
+def place(lat, lng):
+    """(region name for the public feed, two-letter country code). Only coordinates rounded to about
+    1 km leave the server. The code is None when the geocoder cannot be reached and we do not know."""
     if not offline():
         try:
-            name = _reverse(round(lat, 2), round(lng, 2))
+            name, code = _reverse(round(lat, 2), round(lng, 2))
             if name:
-                return name
+                return name, code
         except (httpx.HTTPError, ValueError):
             pass
     near = min(load("districts.json"), key=lambda d: km(lat, lng, d["lat"], d["lng"]))
-    return near["name"] if km(lat, lng, near["lat"], near["lng"]) < 150 else f"{lat:.1f}, {lng:.1f}"
+    # ponytail: the fallback list has no country, so near a border it could be the neighbour's
+    return (near["name"] if km(lat, lng, near["lat"], near["lng"]) < 150 else f"{lat:.1f}, {lng:.1f}"), None
 
 
 @lru_cache(maxsize=1024)
@@ -126,11 +128,11 @@ def live_events():
 
 
 def crisis_at(lat, lng):
-    """A short description of the declared zone or live alert covering this point, or None."""
+    """(type, short description) of the declared zone or live alert covering this point, or None."""
     for f in load("zones.geojson")["features"]:
         if in_ring(lat, lng, f["geometry"]["coordinates"][0]):
-            return f"declared {f['properties']['type']} zone: {f['properties']['name']}"
+            return f['properties']['type'], f"declared {f['properties']['type']} zone: {f['properties']['name']}"
     for e in live_events():
         if km(lat, lng, e["lat"], e["lng"]) <= e["radius_km"]:
-            return f"live {e['alert'].lower()} alert: {e['name']}"
+            return e['type'], f"live {e['alert'].lower()} alert: {e['name']}"
     return None

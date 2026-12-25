@@ -10,14 +10,14 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS needs (
   id INTEGER PRIMARY KEY, created_at REAL, channel TEXT, phone TEXT,
   category TEXT, summary_en TEXT, original_text TEXT DEFAULT '', language TEXT,
-  people_count INTEGER DEFAULT 1, urgency INTEGER DEFAULT 3, amount REAL, currency TEXT,
-  lat REAL, lng REAL, district TEXT, status TEXT, verification TEXT, scenario TEXT, track TEXT);
+  people_count INTEGER DEFAULT 1, urgency INTEGER DEFAULT 3,
+  lat REAL, lng REAL, district TEXT, country TEXT, status TEXT, verification TEXT, scenario TEXT, track TEXT);
 CREATE TABLE IF NOT EXISTS media (
   id INTEGER PRIMARY KEY, need_id INTEGER REFERENCES needs(id), path TEXT, kind TEXT,
   mime TEXT, phash TEXT);
 CREATE TABLE IF NOT EXISTS orgs (
   id INTEGER PRIMARY KEY, name TEXT, type TEXT, verified INTEGER DEFAULT 1, phone TEXT,
-  city TEXT, lat REAL, lng REAL);
+  city TEXT, country TEXT, about TEXT DEFAULT '', key_hash TEXT, lat REAL, lng REAL);
 CREATE TABLE IF NOT EXISTS resources (
   id INTEGER PRIMARY KEY, org_id INTEGER REFERENCES orgs(id), kind TEXT, capacity INTEGER,
   capacity_used INTEGER DEFAULT 0, lat REAL, lng REAL, active INTEGER DEFAULT 1);
@@ -25,9 +25,8 @@ CREATE TABLE IF NOT EXISTS assignments (
   id INTEGER PRIMARY KEY, need_id INTEGER REFERENCES needs(id),
   resource_id INTEGER REFERENCES resources(id), org_id INTEGER REFERENCES orgs(id),
   units INTEGER, cost REAL, reason TEXT, status TEXT, created_at REAL, done_at REAL);
-CREATE TABLE IF NOT EXISTS pledges (
-  id INTEGER PRIMARY KEY, need_id INTEGER REFERENCES needs(id), donor_name TEXT,
-  amount REAL, mock INTEGER DEFAULT 1, created_at REAL);
+CREATE UNIQUE INDEX IF NOT EXISTS one_team_per_need ON assignments(need_id)
+  WHERE status IN ('accepted','done');
 CREATE TABLE IF NOT EXISTS area_reports (
   id INTEGER PRIMARY KEY, created_at REAL, lat REAL, lng REAL, place TEXT, kind TEXT, note TEXT,
   reporter TEXT, confirmed INTEGER DEFAULT 0, scenario TEXT);

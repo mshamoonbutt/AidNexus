@@ -47,17 +47,23 @@ def inbound(form, media, background) -> str:
     body = (form.get("Body") or "").strip()
     with db() as c:
         org = c.execute("SELECT id FROM orgs WHERE phone=?", (phone,)).fetchone()
-        if org:
-            a = pipeline.open_assignment(c, org["id"])
     if org:
-        if a is None:
-            return "No open mission."
-        word = body.split()[0].lower() if body else ""
+        words = body.lower().split()
+        word = words[0] if words else ""
+        ref = next((int(w.lstrip("#")) for w in words[1:] if w.lstrip("#").isdecimal()), None)
         action = {"ok": "accept", "no": "decline", "done": "done"}.get(word)
         if action is None and media:  # a photo on its own counts as proof
             action = "done"
         proof = next(((p, m) for p, m in media if m.startswith("image/")), None)
-        return pipeline.org_action(a["id"], action, proof)
+        if action is None:
+            return "Reply OK, NO or DONE and the number, for example OK 12."
+        with db() as c:
+            found = pipeline.org_assignment(c, org["id"], action, ref)
+        if len(found) > 1:  # several alerts are open at once: never guess which one is meant
+            return "Which one? Add its number: " + ", ".join(f"{word or 'done'} {a['need_id']}" for a in found[:8])
+        if not found:
+            return "That mission is not open for you."
+        return pipeline.org_action(found[0]["id"], action, proof)
 
     channel = "whatsapp" if form.get("From", "").startswith("whatsapp:") else "sms"
     with db() as c:

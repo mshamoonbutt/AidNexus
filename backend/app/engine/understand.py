@@ -17,20 +17,26 @@ MODEL = MODELS[0]
 TRANSLATE_MODELS = ["gemini-4-hydrogen", "gemma-4-31b-it", "gemini-4-helium", "gemini-helium"]
 TIMEOUT_MS = 45_000  # a stuck call must not leave a person waiting with no reply
 
-PROMPT = """You are the intake step of a welfare and disaster-relief coordination system used in
-any country. You receive a person's request for help: text and/or a voice note in any language
-or mix of languages, and possibly photos (damage, a prescription, a pharmacy bill).
+PROMPT = """You are the intake step of a disaster-relief coordination system used in any country, for
+floods, storms, earthquakes, fires, landslides and war. You receive a person's request for help: text and/or a voice note in any language
+or mix of languages, and possibly photos (damage, the surroundings).
 Fill the schema.
 - language: the main language of the request, in English (e.g. Urdu, Arabic, Mandarin).
 - original_text: a faithful transcript of the voice note plus any text, in the original language.
 - summary_en: one or two plain English sentences saying what is needed. Do NOT include names,
   phone numbers, ID numbers or street addresses.
 - category: rescue (people in danger, need evacuation), shelter, food (food or water),
-  medical (medicines, treatment, medical bills), transport, other.
+  medical (people injured or sick because of the disaster who need a medical team),
+  transport (a way out of danger or to a hospital), other.
+- hazard: what caused the need, from what the request says or shows: flood, storm, earthquake,
+  wildfire, landslide, conflict (war, shelling, displacement), other (another emergency, e.g. a
+  building fire or collapse), unknown (not said).
+- outside_scope: null for needs caused by a disaster, war or other emergency, and null when the
+  cause is simply not said. Otherwise one short sentence: set it when the person asks for money,
+  for a bill to be paid, for specific medicines or a prescription, or for everyday help that has
+  nothing to do with an emergency.
 - urgency: 1 (can wait days) to 5 (life at risk now).
 - people_count: people who need the help; 1 if unclear.
-- amount and currency: only when a specific money amount is needed (e.g. a bill total); the
-  currency as a 3-letter ISO code (PKR, USD, ILS, CNY...). Otherwise both null.
 - place_name: the town, village or area the person says they are in, with the country if you
   can tell, e.g. "Khan Yunis, Gaza". Null if they do not say.
 - access: how helpers can physically reach these people, only from what the request says or
@@ -46,18 +52,10 @@ Fill the schema.
 - reviewer_note: one or two sentences for a human reviewer: what makes this request believable
   or doubtful, and anything unclear or missing. Do not recommend approving or rejecting.
 - helper_brief: one or two sentences for the team that will go: what to bring and what to
-  expect (e.g. children or elderly mentioned, water depth, medicines named). Only from the input.
+  expect (e.g. children or elderly mentioned, water depth, fire or shelling nearby). Only from the input.
 - photo_matches_claim: true if the photos plausibly show what the request describes, false if
   they clearly do not, null if there are no photos. Explain briefly in photo_note.
-- If a prescription and/or bill is shown: list prescription_items (medicine names), bill_items
-  with prices, bill_total, and bill_matches_prescription (every billed item is on the
-  prescription). Leave these empty/null otherwise.
 Do not guess facts that are not in the input."""
-
-
-class BillItem(BaseModel):
-    name: str
-    price: float
 
 
 class Understanding(BaseModel):
@@ -67,8 +65,8 @@ class Understanding(BaseModel):
     category: Literal["rescue", "shelter", "food", "medical", "transport", "other"]
     urgency: int = Field(ge=1, le=5)
     people_count: int = Field(default=1, ge=1)
-    amount: float | None = None
-    currency: str | None = None
+    hazard: Literal["flood", "storm", "earthquake", "wildfire", "landslide", "conflict", "other", "unknown"] = "unknown"
+    outside_scope: str | None = None
     place_name: str | None = None
     unclear: str | None = None
     access: Literal["road", "boat", "air", "unknown"] = "unknown"
@@ -78,10 +76,6 @@ class Understanding(BaseModel):
     helper_brief: str | None = None
     photo_matches_claim: bool | None = None
     photo_note: str | None = None
-    prescription_items: list[str] = []
-    bill_items: list[BillItem] = []
-    bill_total: float | None = None
-    bill_matches_prescription: bool | None = None
 
 
 class ProofCheck(BaseModel):
@@ -130,7 +124,7 @@ def check_proof(summary: str, category: str, proof: tuple[str, str]) -> ProofChe
             "A relief team says it completed this mission and sent the attached photo as proof of "
             f"delivery.\nMission ({category}): {summary}\n"
             "shows_delivery: true if the photo plausibly shows this kind of help being given or "
-            "its result (people, supplies, a vehicle or boat, a shelter, medicines, a receipt). "
+            "its result (people, supplies, a vehicle or boat, a shelter, a medical team). "
             "false if it clearly does not, e.g. a selfie with nothing else, a screenshot, a blank "
             "or unrelated picture. note: one short sentence saying what the photo shows."), [proof])
     except Exception:
@@ -154,10 +148,10 @@ def translate(lang: str, texts: list[str], models=None) -> dict[str, str]:
         f"Translate each numbered string into {lang}, for the screen of a relief app used by "
         "people in distress: short, everyday words, written in the script that language is "
         f"normally written in. Use {lang} itself, not a neighbouring language. Check spelling. "
-        "Meanings here: need = something a person lacks (food, rescue, medicine); report = tell us "
+        "Meanings here: need = something a person lacks (food, rescue, shelter); report = tell us "
         "about it; feed = public list of requests; Open = still waiting, not yet solved; Match = pair "
         "a request with a helper; Ask/Understand/Check/Match/Deliver = names of steps; free = "
-        "available, not without cost; mission = a delivery job; pledge = promise money; silent area = "
+        "available, not without cost; mission = a delivery job; alert = a message sent to every team that can help; silent area = "
         "a place that has sent no requests. Text starting or ending mid-sentence is joined to a name "
         "or number on screen: keep it a fragment. {1}, {2} are "
         "slots for numbers: use each exactly once, wherever it belongs in the sentence. Keep numbers, "
@@ -172,7 +166,7 @@ def translate(lang: str, texts: list[str], models=None) -> dict[str, str]:
 def situation(lines: list[str]) -> Situation:
     """A short briefing for the authority map. Describes and ranks attention; assigns nothing."""
     return _ask(Situation, (
-        "You brief a disaster and welfare coordination desk. Below are the open requests "
+        "You brief a disaster coordination desk. Below are the open requests "
         "(id, status, category, urgency 1-5, people, area, summary, and a note when the place is hard to reach). Write headline: two plain "
         "sentences on the overall picture. priorities: up to four short lines on where staff "
         "attention is most needed and why, citing request ids. Use only what is listed. Do not "
