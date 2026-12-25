@@ -5,8 +5,8 @@
 AidNexus is a trust layer for disaster relief: post a need by voice in your own language, AI reads
 it, every team that can help is alerted at once, the first to accept goes, and everyone can see it delivered.
 
-**Scope (decided 25 Dec):** disasters and war only, anywhere in the world. No medicines, prescriptions,
-bills or money: they need identity and medical checks that would break our privacy promise.
+**Scope (decided 25 Dec):** disasters and war only, anywhere in the world. Help is given in person
+only. Medicines are brought by a nearby medical team that checks the need on the spot. No money, no bills.
 
 ## Idea form blurb (Day 1)
 
@@ -57,7 +57,7 @@ state the row where we differ. Do not claim nothing like this exists.
 |---|---|---|
 | Human centred | Ask by voice in your own language, no app or form to learn; reply in your language; location by pin or just naming your town; personal details never public. | Voice notes not yet tried with real speech. No way for a requester to check status on the web. |
 | Actionable | A request ends in a named organisation with a mission and a proof photo, not a dashboard. Runs today. | Not deployed; WhatsApp not yet run against Twilio. |
-| Responsible by design | AI reads, rules decide; every decision logged with its reason; humans review doubtful cases; no money or medicines handled; exact place shown only to the team that accepts; simulated data labelled; location rounded before it leaves the server. | Accuracy per language not measured yet. Staged or AI-made photos can pass. No data-retention rule. |
+| Responsible by design | AI reads, rules decide; every decision logged with its reason; humans review doubtful cases; no money handled, medicines only handed over in person by a medical team; exact place shown only to the team that accepts; simulated data labelled; location rounded before it leaves the server. | Accuracy per language not measured yet. Staged or AI-made photos can pass. No data-retention rule. |
 | Innovative | Verification cheap enough for small needs; live disaster alerts used as evidence; forecast-driven pre-positioning; closed loop to proof. | Be exact about what exists elsewhere (see table above). |
 | Scalable | No country, language, currency or disaster type in the code; a new country is data. Tried on requests from Pakistan, Gaza, China and Turkey. | One SQLite file and a public geocoder: fine for a pilot, state the upgrade path (Postgres, hosted geocoder). Organisations must be onboarded per country. |
 | Impact oriented | Unserved needs are visible; time from request to assignment is measured; scenario shows the cost of uncoordinated work. | Scenario is a simulation. No pilot, no real organisation has used it. Say so. |
@@ -121,7 +121,7 @@ verified cases and a public track record that brings donors.
 | Fake needs? | Location against flood extent, duplicate photos, repeat requesters, photo compared with the words, human review of doubtful cases. |
 | Two NGOs accept at once? | Only one can win: the system handles them one after the other, and the alert closes for the rest. Tested with all of them accepting at the same moment. |
 | Nobody accepts? | It stays on the authority's screen as waiting, with how many were alerted. Automatic escalation is not built. |
-| Why no medicines or bills? | They need a patient's identity, age and a doctor's prescription. We collect none of that, on purpose. |
+| How do you handle medicines and bills? | Medicines: a nearby medical team is alerted, checks the need and any prescription in person, and hands them over. We store no prescription. Bills and money: never, so there is no payment to verify or misuse. |
 | Staged photos or AI-generated images? | Real risk. Layered checks reduce it; random human audits and no money in the system limit the gain from cheating. Do not claim it is solved. |
 | No smartphone or no internet? | One volunteer can file for a village. Roadmap: SMS/USSD and offline sync. Not built; say so. |
 | Privacy? | Public feed never shows phone or exact location. All alerted teams see only the area; the exact place goes to the one that accepts, and the authority. |

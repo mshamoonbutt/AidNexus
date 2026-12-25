@@ -30,8 +30,9 @@ voice note / photo / location ─► understand ─► verify ─► alert all �
    closes for all others, so nobody makes a duplicate trip. If it drops out, the others are
    alerted again. It closes the mission with a proof photo. The public feed shows the result.
 
-Out of scope on purpose: medicines, prescriptions, bills and money. They need identity and
-medical checks that this system does not collect. Such requests are stopped and alert nobody.
+Help is only ever given in person: rescue, food, shelter, medicines or a ride. No money is sent and
+no bills are paid; a request for money alone is stopped and alerts nobody. For medicines, a nearby
+medical team is alerted, checks the need and any prescription on the spot, and hands them over.
 
 Organisations join on the site: they register, list their inventory and get a private key. Staff
 check them before they receive any alert.

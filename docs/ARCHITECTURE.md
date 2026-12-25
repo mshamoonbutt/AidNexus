@@ -54,7 +54,7 @@ index allows only one `accepted` or `done` row per need.
 **understand.** One call with audio, images and text, in any language; returns language,
 transcript, English summary (no names or numbers), category, urgency, people, the kind of
 disaster, the place the person named, "Help is on the way" in their language, whether the photo
-matches the claim, and whether it is outside scope (medicines, bills, money). Models are tried in order (`GEMINI_MODEL`, comma-separated) with a 45 s limit each.
+matches the claim, and whether it is outside scope (money or bills only). Models are tried in order (`GEMINI_MODEL`, comma-separated) with a 45 s limit each.
 If every call fails or the output is invalid, the need stays `new` for a human.
 
 **location.** A pin if one was sent; otherwise the named place is geocoded (Nominatim).

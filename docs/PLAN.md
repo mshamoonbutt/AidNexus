@@ -1,6 +1,6 @@
 # Build plan
 
-**Changed 25 Dec:** the medicine case, pledges and pharmacies below were removed (outside disaster relief),
+**Changed 25 Dec:** the bill check, pledges and pharmacies below were removed (help is given in person, never as money; medicines are brought by a medical team),
 and picking one NGO at a time was replaced by alerting all eligible NGOs, first to accept.
 
 Window: kickoff on 23 Dec to **25 Dec 14:00 PKT** (final push by 12:00). Exact session times
