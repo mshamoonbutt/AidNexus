@@ -5,10 +5,10 @@ import { KIND, Need, Org, api, useApi } from "../lib";
 import { Empty, NeedCard, PageHead, Where } from "../parts";
 
 export default function Give() {
-  const { data: needs, reload } = useApi<Need[]>("/api/public/needs");
+  const { data: needs } = useApi<Need[]>("/api/public/needs");
   const { data: orgs, reload: reloadOrgs } = useApi<Org[]>("/api/orgs", 10000);
   const [note, setNote] = useState("");
-  const fund = (needs ?? []).filter((n) => n.amount && n.status === "verified");
+  const waiting = (needs ?? []).filter((n) => n.status === "verified");
   const offers = (orgs ?? []).filter((o) => o.type === "citizen");
   const ranked = (orgs ?? []).filter((o) => o.delivered > 0).sort((a, b) => b.delivered - a.delivered);
   async function offer(e: React.FormEvent<HTMLFormElement>) {
@@ -26,7 +26,7 @@ export default function Give() {
   }
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-6">
-      <PageHead title="You can help" sub="Offer what you have, or cover a verified medical bill. You are matched only when someone nearby needs it." />
+      <PageHead title="You can help" sub="Offer a room, a vehicle, a boat or food. Once staff have checked your offer, you are alerted when someone nearby needs it." />
       <div className="grid gap-6 lg:grid-cols-[24rem_1fr]">
         <aside className="space-y-4">
           <form onSubmit={offer} className="card space-y-3">
@@ -69,10 +69,10 @@ export default function Give() {
           </section>
         </aside>
         <section className="space-y-3">
-          <h2 className="text-xl font-extrabold">Verified bills you can cover</h2>
-          <p className="text-sm text-gray-600">Each prescription and bill was read and compared before it appears here. Payment goes to the pharmacy, never to the person.</p>
-          {fund.length === 0 && <Empty title="Nothing waiting for funding" sub="Verified medical requests with a bill appear here." />}
-          {fund.map((n) => <NeedCard key={n.id} n={n} reload={reload} />)}
+          <h2 className="text-xl font-extrabold">Waiting for someone to accept</h2>
+          <p className="text-sm text-gray-600">Every team that can help was alerted at the same time. The first to accept goes, and the alert closes for the rest.</p>
+          {needs && waiting.length === 0 && <Empty title="Nobody is waiting right now" sub="Checked requests appear here until a team accepts." />}
+          {waiting.map((n) => <NeedCard key={n.id} n={n} />)}
           <p className="text-sm">Want to see everything? <Link href="/feed" className="font-bold text-brand underline">Open the full feed</Link></p>
         </section>
       </div>

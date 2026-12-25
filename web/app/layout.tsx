@@ -9,7 +9,7 @@ const nastaliq = Noto_Nastaliq_Urdu({ variable: "--font-nastaliq", subsets: ["ar
 
 export const metadata: Metadata = {
   title: "AidNexus",
-  description: "A trust layer for welfare: verified needs, matched help, proof of delivery.",
+  description: "A trust layer for disaster relief: verified needs, every team alerted, proof of delivery.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

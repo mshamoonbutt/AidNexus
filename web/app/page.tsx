@@ -3,11 +3,12 @@ import Link from "next/link";
 import { Need, Org, useApi } from "./lib";
 
 const ROLES = [["/help", "Report a need"], ["/give", "I want to help"], ["/ngo", "Organisations"], ["/gov", "Government"], ["/map", "Live map"], ["/feed", "Public feed"]];
-const STEPS = [["Ask", "The person"], ["Understand", "AI"], ["Check", "Fixed checks and AI"], ["Match", "A fixed rule, no AI"], ["Deliver", "The team, photo checked by AI"]];
+const STEPS = [["Ask", "The person"], ["Understand", "AI"], ["Check", "Fixed checks and AI"], ["Alert", "Every team that can help, first to accept goes"], ["Deliver", "The team, photo checked by AI"]];
 const CASE = [
   ["09:14", "Understood: rescue, five people, Lahore"],
   ["09:15", "Checked: inside a declared flood zone"],
-  ["09:15", "Matched: nearest team with a free boat"],
+  ["09:15", "Alerted: 4 teams with a free boat"],
+  ["09:17", "Accepted first by one team, closed for the rest"],
   ["10:02", "Closed with a photo from the team"],
 ];
 const QUIET = [
@@ -39,7 +40,7 @@ export default function Landing() {
               </svg>
             </span>
           </h1>
-          <p className="mt-6 max-w-lg text-lg text-gray-700">Rescue, food, shelter, medicine or a lift to hospital. Anyone can report a need, in their own words, for themselves or for someone who cannot. Every request is checked, matched to the nearest helper who can get there, and followed until it is delivered.</p>
+          <p className="mt-6 max-w-lg text-lg text-gray-700">Flood, fire, earthquake, storm or war, in any country. Anyone can report a need in their own words, for themselves or for someone who cannot. We check it, alert every team that can get there, and follow it until help arrives.</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link href="/help" className="btn !px-7 !py-3.5 !text-base">Report a need</Link>
             <Link href="/give" className="btn-soft !px-7 !py-3.5 !text-base">I want to help</Link>

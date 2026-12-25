@@ -84,11 +84,12 @@ export default function Help() {
           </fieldset>
           <Recorder onChange={(b) => { voice.current = b; }} />
           <textarea name="text" rows={3} placeholder="…or type it here, in any language" aria-label="What you need" className="field" />
-          <Camera key={round} label="Take a photo if you can (damage, prescription, bill)" onChange={(p) => { photos.current = p; }} />
+          <Camera key={round} label="Take a photo of the situation if you can" onChange={(p) => { photos.current = p; }} />
           <Where key={who} live={who !== "relative"} />
           <button className="btn w-full !py-3.5 !text-base">Send report</button>
           {note && <p role="status" className="rounded-2xl bg-orange-50 px-4 py-2 text-center text-sm font-semibold">{note}</p>}
           {queued > 0 && <p className="rounded-2xl bg-amber-100 px-4 py-2 text-center text-sm font-semibold text-amber-900">{queued} {queued > 1 ? "requests" : "request"} saved on this phone, waiting for a connection.</p>}
+          <p className="text-center text-xs text-gray-500">For disasters and emergencies. We cannot help with medicines, bills or money.</p>
           <p className="text-center text-xs text-gray-500">Your name, number and exact location are never shown publicly.</p>
         </form>
         <div className="space-y-4">
@@ -103,7 +104,7 @@ export default function Help() {
             <ol className="mt-2 space-y-2 text-sm text-gray-700">
               <li><b>1.</b> We understand your message and may ask where you are.</li>
               <li><b>2.</b> We check it. Some requests are looked at by a person.</li>
-              <li><b>3.</b> The nearest team that can help is sent to you.</li>
+              <li><b>3.</b> Every team nearby that can help is alerted at once. The first to accept comes to you.</li>
               <li><b>4.</b> You see here when help is on the way and when it is done.</li>
             </ol>
           </section>

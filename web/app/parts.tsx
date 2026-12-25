@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { API, CATEGORY, Need, STATUS, ago, api, useApi } from "./lib";
+import { API, CATEGORY, HAZARD, Need, STATUS, ago, api, useApi } from "./lib";
 
 export function PageHead({ title, sub, children }: { title: string; sub: string; children?: React.ReactNode }) {
   return (
@@ -247,26 +247,17 @@ export function Tracker({ code }: { code: string }) {
   );
 }
 
-export function NeedCard({ n, reload }: { n: Need; reload: () => void }) {
+export function NeedCard({ n }: { n: Need }) {
   const s = STATUS[n.status] ?? STATUS.new;
   const cat = CATEGORY[n.category ?? "other"] ?? CATEGORY.other;
-  const [err, setErr] = useState("");
-  const funding = n.amount && n.status === "verified";
-  async function pledge(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    try {
-      await api(`/api/needs/${n.id}/pledge`, { method: "POST", body: new FormData(e.currentTarget) });
-      reload();
-    } catch (x) {
-      setErr((x as Error).message);
-    }
-  }
+  const hazard = HAZARD[n.hazard ?? n.verification?.hazard ?? ""];
   return (
     <article className="card flex gap-4">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`chip ${s.soft}`}><span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: s.color }} /> {s.label}</span>
           <span className="chip bg-orange-50 text-gray-700">{cat.label}</span>
+          {hazard && <span className="chip border border-gray-200 bg-white text-gray-700"><span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: hazard.color }} /> {hazard.label}</span>}
           {n.urgency >= 4 && <span className="chip bg-rose-50 text-rose-700">Urgent</span>}
           {(n.hard_to_reach || n.verification?.hard_to_reach) && <span className="chip bg-violet-50 text-violet-800">Hard to reach</span>}
           {(n.demo || n.scenario) && <span className="chip bg-gray-100 text-gray-500">Demo data</span>}
@@ -288,23 +279,12 @@ export function NeedCard({ n, reload }: { n: Need; reload: () => void }) {
             <b>{n.org_name}</b> {n.status === "delivered" ? "delivered this." : "is on the way."}
           </p>
         )}
-        {n.amount != null && (
-          <div className="mt-3">
-            <div className="h-3 rounded-full bg-orange-100">
-              <div className="h-3 rounded-full bg-emerald-400 transition-all" style={{ width: `${Math.min(100, (100 * n.pledged) / n.amount)}%` }} />
-            </div>
-            <p className="mt-1 text-xs font-semibold text-gray-600">{n.currency} {n.pledged.toLocaleString()} of {n.currency} {n.amount.toLocaleString()} pledged</p>
-          </div>
+        {!n.org_name && n.alerted > 0 && (
+          <p className="mt-3 rounded-2xl bg-orange-50 px-3 py-2 text-sm">{n.alerted === 1 ? "One team was alerted." : `${n.alerted} teams alerted at the same time. The first to accept will go.`}</p>
         )}
-        {funding && (
-          <form onSubmit={pledge} className="mt-2 flex flex-wrap items-center gap-2">
-            <input name="donor_name" placeholder="Your name" aria-label="Your name" className="field max-w-40" />
-            <input name="amount" type="number" min={1} step="any" required defaultValue={n.amount! - n.pledged} aria-label={`Amount in ${n.currency}`} className="field max-w-32" />
-            <button className="btn">Pledge</button>
-            <span className="w-full text-xs text-gray-500">Demo: no money moves. In real use it is paid to the pharmacy, never to the person.</span>
-          </form>
+        {n.status === "verified" && !n.alerted && (
+          <p className="mt-3 rounded-2xl bg-rose-50 px-3 py-2 text-sm text-rose-900">No team nearby can take this yet. The authorities can see it.</p>
         )}
-        {err && <p className="mt-1 text-xs text-red-700">{err}</p>}
         {n.proof_id && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`${API}/api/media/${n.proof_id}`} alt="Proof of delivery" className="mt-3 max-h-56 rounded-2xl border border-orange-100" />

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { CATEGORY, KIND, Need, Org, STATUS, ago, api, useApi } from "../lib";
+import { CATEGORY, country, KIND, Need, Org, STATUS, ago, api, useApi } from "../lib";
 import { Empty, KeyGate, PageHead } from "../parts";
 
 type Event = { id: number; at: number; actor: string; type: string; detail: string };
@@ -41,6 +41,7 @@ export default function Admin() {
   const flagged = all.filter((n) => n.status === "flagged");
   const stuck = all.filter((n) => n.status === "new");
   const offers = (orgs ?? []).filter((o) => o.type === "citizen");
+  const joining = (orgs ?? []).filter((o) => o.type !== "citizen" && !o.verified);
   const rows = filter === "all" ? all : all.filter((n) => n.status === filter);
   const post = (path: string, fields: Record<string, string>, method = "POST") => {
     const body = new FormData();
@@ -54,7 +55,7 @@ export default function Admin() {
         <div className="space-y-6">
           <section>
             <h2 className="mb-2 text-xl font-extrabold">Needs a human decision <span className="chip bg-amber-100 text-amber-900">{flagged.length}</span></h2>
-            {flagged.length === 0 && <Empty title="Nothing to review" sub="Doubtful or high-value requests appear here." />}
+            {flagged.length === 0 && <Empty title="Nothing to review" sub="Doubtful requests appear here." />}
             <div className="space-y-3">
               {flagged.map((n) => (
                 <article key={n.id} className="card !border-amber-200">
@@ -91,7 +92,7 @@ export default function Admin() {
                     <span className={`chip ${STATUS[n.status]?.soft}`}>{STATUS[n.status]?.label}</span>
                     <span className="min-w-0 flex-1 basis-60 font-semibold">{n.summary_en ?? "Being processed…"}</span>
                     {n.scenario && <span className="chip bg-gray-100 text-gray-500">Demo</span>}
-                    <span className="text-xs text-gray-500">{n.district} · {n.org_name ?? "no helper yet"} · {ago(n.created_at)}</span>
+                    <span className="text-xs text-gray-500">{n.district} · {n.org_name ?? (n.alerted ? `${n.alerted} alerted` : "no helper yet")} · {ago(n.created_at)}</span>
                   </button>
                   {open === n.id && <Detail n={n} />}
                 </article>
@@ -101,6 +102,21 @@ export default function Admin() {
           </section>
         </div>
         <aside className="space-y-3">
+          <section className="card !p-4">
+            <h2 className="text-sm font-extrabold">Organisations asking to join</h2>
+            <p className="text-xs text-gray-500">They get no alerts until you have checked who they are.</p>
+            {joining.length === 0 && <p className="mt-1 text-xs text-gray-500">None right now.</p>}
+            <ul className="mt-2 space-y-3 text-sm">
+              {joining.map((o) => (
+                <li key={o.id}>
+                  <b data-keep>{o.name}</b> <span className="text-xs text-gray-500">{o.city} · {country(o.country)}</span>
+                  {o.about && <p className="text-xs text-gray-600">{o.about}</p>}
+                  <p className="text-xs text-gray-500">{o.resources.map((r) => `${r.capacity} ${KIND[r.kind]?.toLowerCase()}`).join(", ") || "Nothing in stock yet"}</p>
+                  <button onClick={() => post(`/api/orgs/${o.id}`, { verified: "true" }, "PATCH")} className="btn mt-1 !bg-emerald-600 !px-3 !py-1 !text-xs">Mark as checked</button>
+                </li>
+              ))}
+            </ul>
+          </section>
           <section className="card !p-4">
             <h2 className="text-sm font-extrabold">Citizen offers to check</h2>
             {offers.length === 0 && <p className="mt-1 text-xs text-gray-500">No citizen offers yet.</p>}

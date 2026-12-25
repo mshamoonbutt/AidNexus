@@ -2,12 +2,12 @@
 import "leaflet/dist/leaflet.css";
 import type * as Leaflet from "leaflet";
 import { useEffect, useRef, useState } from "react";
-import { AREA, Area, KIND, Need, Org, STATUS, api } from "./lib";
+import { AREA, Area, HAZARD, KIND, Need, Org, STATUS, api } from "./lib";
 
 export type Live = { name: string; type: string; alert: string; lat: number; lng: number; radius_km: number };
 export type RiverPoint = { name: string; lat: number; lng: number; level: string; peak_m3s: number; year_max_m3s: number };
 export const RISK: Record<string, string> = { high: "#dc2626", watch: "#f59e0b", none: "#94a3b8" };
-const WORLD: [number, number, number] = [25, 60, 3];
+const WORLD: [number, number, number] = [28, 75, 2];
 
 /** One map for every page. `approx` draws needs as soft area circles (public, rounded coordinates). */
 export default function WorldMap({ needs, orgs, areas, risk, view, me, approx, onSelect, onLive, className = "" }: {
@@ -37,7 +37,7 @@ export default function WorldMap({ needs, orgs, areas, risk, view, me, approx, o
       const zones = await api("/api/zones").catch(() => null);
       if (!zones || dead) return;
       L.geoJSON(zones.declared, {
-        style: (f) => ({ color: f?.properties.type === "conflict" ? "#b91c1c" : "#0ea5e9", weight: 1, fillOpacity: 0.12 }),
+        style: (f) => ({ color: HAZARD[f?.properties.type]?.color ?? "#0ea5e9", weight: 1, fillOpacity: 0.12 }),
         onEachFeature: (f, layer) => layer.bindTooltip(`${f.properties.name}: declared ${f.properties.type} zone (illustrative)`),
       }).addTo(layers.zones);
       for (const e of zones.live as Live[]) {
@@ -125,7 +125,10 @@ export function Legend({ river }: { river?: boolean }) {
         <li key={k}><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: STATUS[k].color }} />{STATUS[k].label}</li>
       ))}
       <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-gray-900 bg-white" />Organisation <span className="mx-1.5 inline-block h-2.5 w-2.5 rounded-full bg-purple-500" />Citizen offer</li>
-      <li><span className="mr-1.5 inline-block h-2.5 w-3.5 rounded-sm bg-sky-200" />Declared flood zone <span className="mx-1.5 inline-block h-2.5 w-3.5 rounded-sm bg-red-200" />Conflict zone (illustrative)</li>
+      <li className="pt-1 font-semibold">Declared crisis zones (illustrative)</li>
+      {["flood", "conflict", "wildfire", "earthquake", "storm"].map((k) => (
+        <li key={k}><span className="mr-1.5 inline-block h-2.5 w-3.5 rounded-sm" style={{ background: HAZARD[k].color, opacity: 0.45 }} />{HAZARD[k].label}</li>
+      ))}
       <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-dashed border-orange-600" />Live disaster alert (GDACS)</li>
       <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-dashed border-violet-600 bg-violet-100" />Area marked by people (solid once staff confirm)</li>
       {river && <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: RISK.high }} />River forecast: high <span className="mx-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ background: RISK.watch }} />watch</li>}

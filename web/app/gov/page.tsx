@@ -29,7 +29,7 @@ export default function Government() {
   if (error) return <main className="mx-auto w-full max-w-7xl px-4 py-10"><KeyGate error={error} /></main>;
 
   const all = needs ?? [];
-  const waiting = all.filter((n) => n.status === "verified" && !n.amount);
+  const waiting = all.filter((n) => n.status === "verified");
   const stats: [string, number, string][] = [
     ["Open requests", all.filter((n) => !["delivered", "rejected"].includes(n.status)).length, "#111827"],
     ["Waiting for a helper", waiting.length, STATUS.verified.color],
@@ -38,7 +38,7 @@ export default function Government() {
   ];
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-6">
-      <PageHead title="Command view" sub="For disaster authorities: where need is unmet, what the rivers will do this week, and where to move supplies." />
+      <PageHead title="Command view" sub="For disaster authorities: where help is still missing, what the rivers will do this week, and where to move supplies." />
       <section className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         {stats.map(([label, v, c]) => (
           <div key={label} className={panel + " text-center"}>
@@ -117,7 +117,7 @@ export default function Government() {
             {waiting.length === 0 && <p className="mt-1 text-xs text-gray-500">None right now.</p>}
             <ul className="mt-1 space-y-1.5 text-sm">
               {waiting.map((n) => (
-                <li key={n.id}><button onClick={() => n.lat != null && n.lng != null && setView([n.lat, n.lng, 10])} className="text-left hover:underline">#{n.id} {n.district}: {n.summary_en} <span className="text-xs text-gray-500">({ago(n.created_at)})</span></button></li>
+                <li key={n.id}><button onClick={() => n.lat != null && n.lng != null && setView([n.lat, n.lng, 10])} className="text-left hover:underline">#{n.id} {n.district}: {n.summary_en} <span className="text-xs text-gray-500">({ago(n.created_at)})</span></button><span className={`block text-xs ${n.alerted ? "text-gray-500" : "font-semibold text-red-700"}`}>{n.alerted ? `${n.alerted} alerted, nobody has accepted yet` : "No team can reach this. It needs you."}</span></li>
               ))}
             </ul>
           </section>
