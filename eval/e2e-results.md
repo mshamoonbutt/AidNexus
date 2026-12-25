@@ -63,3 +63,14 @@ Time from sending to an outcome: 2.5 to 6.5 s, middle 5.0 s, 5 requests.
 | Bushfire in Australia: fire crews alerted, not boats | pass | 2 at the same time: Victoria State Emergency Service (2 km), Country Fire Authority (Victoria) (58 km) | #31 | 6.5 |
 | War in Gaza, Arabic: rescue teams alerted, not boats | pass | 2 at the same time: Palestine Red Crescent Society (9 km), Medical Aid for Palestinians (14 km) | #32 | 5.0 |
 
+# End to end run, 25 December 2026 11:52
+
+2 of 2 checks passed. Real AI, real server. Requests, documents and deliveries are test data; no organisation was contacted and no money moved.
+
+Time from sending to an outcome: 2.0 to 3.0 s, middle 3.0 s, 2 requests.
+
+| Flow | Result | What happened | Request | Seconds |
+|---|---|---|---|---|
+| Asks for medicine and money for a bill: a person looks first, only the medicine is passed on | pass | A person needs a one-month supply of diabetes medication for their father. | #13 | 3.0 |
+| Asks only for money for a bill: outside scope, nobody alerted | pass | outside disaster relief: The only thing asked for is money to pay a utility bill. | #14 | 2.0 |
+

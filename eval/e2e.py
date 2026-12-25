@@ -181,7 +181,10 @@ def war():
 
 def medicine():
     n = send("والد کو شوگر ہے، ایک مہینے کی دوائی اور بل کے پیسے چاہییں", **LAHORE)
-    check("Asks for medicine and a bill to be paid: outside scope, nobody alerted", n["status"] == "flagged" and not n["alerted"] and "outside" in why(n), why(n), n)
+    check("Asks for medicine and money for a bill: a person looks first, only the medicine is passed on",
+          n["category"] == "medical" and n["status"] == "flagged" and "outside" not in why(n) and "money" not in n["summary_en"].lower(), n["summary_en"], n)
+    n = send("بجلی کے بل کے لیے بیس ہزار روپے چاہییں", **LAHORE)
+    check("Asks only for money for a bill: outside scope, nobody alerted", n["status"] == "flagged" and not n["alerted"] and "outside" in why(n), why(n), n)
 
 
 def reused_photo():

@@ -69,7 +69,7 @@ def run(c, need, u) -> dict:
     if u.photo_matches_claim is not None:
         add("photo_matches", u.photo_matches_claim, u.photo_note or "")
 
-    if u.outside_scope:  # medicines, bills and money are not handled here; a person confirms, not the model
+    if u.outside_scope:  # money and bills are not handled here, only help in person; a person confirms, not the model
         return {"score": 0, "checks": checks, "needs_review": f"outside disaster relief: {u.outside_scope}"}
     if u.unclear:  # the model says it is not sure: a person decides, whatever the checks say
         return {"score": round(sum(ch["pass"] for ch in checks) / len(checks), 2) if checks else 0,

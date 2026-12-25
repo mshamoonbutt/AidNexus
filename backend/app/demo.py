@@ -120,8 +120,9 @@ def run():
     # --- the engine will not decide alone -------------------------------------------------------
     add(need("shelter", "flood", "ہمارا گھر گر گیا ہے", "A house collapsed; the family needs shelter.", "Urdu", 3, 4,
              reviewer_note="The attached photo was already used in an earlier request.", **SEEN), (31.60, 74.33), 1, "flood_before")
-    add(need("medical", "unknown", "مجھے شوگر کی دوائی اور بل کے پیسے چاہییں", "Asks for diabetes medicine and money for a bill.", "Urdu", 2, 1,
-             outside_scope="Asks for medicine and money for a bill, not help after a disaster."), (31.52, 74.35), 0.8)
+    add(need("medical", "unknown", "میری شوگر کی دوائی ختم ہو گئی ہے، بل کے پیسے بھی چاہییں", "A person with diabetes has run out of medicine.", "Urdu", 3, 1,
+             helper_brief="Bring diabetes medicine. Check the need and any prescription in person before handing it over.",
+             reviewer_note="Also asked for money for a bill. Money is never given here, only the medicine, in person."), (31.52, 74.35), 0.8)
 
     # --- fresh, for accepting live --------------------------------------------------------------
     add(need("rescue", "wildfire", "The fire has jumped the road, we can't drive out. Two adults, three kids.", "A family of five is cut off by a bushfire and cannot drive out.", "English", 5, 5,
@@ -141,8 +142,8 @@ def run():
         for h, lat, lng, place, kind, note, who, ok in [
                 (4, 29.10, 70.33, "Rajanpur District, Pakistan", "cut_off", "Road washed away, no phone signal since yesterday.", "onsite", 0),
                 (9, 24.75, 67.92, "Thatta District, Pakistan", "flooded", "Villages along the canal are under water.", "organisation", 1)]:
-            c.execute("INSERT INTO area_reports (created_at, lat, lng, place, kind, note, reporter, confirmed, scenario) "
-                      "VALUES (?,?,?,?,?,?,?,?, 'demo')", (time.time() - h * 3600, lat, lng, place, kind, note, who, ok))
+            c.execute("INSERT INTO area_reports (created_at, lat, lng, place, country, kind, note, reporter, confirmed, scenario) "
+                      "VALUES (?,?,?,?,'pk',?,?,?,?, 'demo')", (time.time() - h * 3600, lat, lng, place, kind, note, who, ok))
 
 
 if __name__ == "__main__":

@@ -34,10 +34,11 @@ def _fetch(coords: tuple, start: str, end: str):
     return [d["daily"]["river_discharge"] for d in (data if isinstance(data, list) else [data])]
 
 
-def risk(country="PK", on: date | None = None):
-    """Risk per river point for the week starting `on` (today if None; a past date is a replay)."""
+def risk(country="", on: date | None = None):
+    """Risk per river point for the week starting `on` (today if None; a past date is a replay).
+    No country means every river point we have."""
     on = on or date.today()
-    pts = [p for p in geo.load("river_points.json") if p["country"] == country]
+    pts = [p for p in geo.load("river_points.json") if country.upper() in ("", p["country"])]
     if not pts:
         return []
     series = _fetch(tuple((p["lat"], p["lng"]) for p in pts),
@@ -55,12 +56,12 @@ def preposition(points):
     Suggestions only: nothing is reserved until a person confirms."""
     with db() as c:
         res = [dict(r) for r in c.execute(
-            "SELECT r.*, o.name AS org_name FROM resources r JOIN orgs o ON o.id=r.org_id "
-            "WHERE r.active=1 AND r.kind IN ('boat','food_packs') AND r.capacity > r.capacity_used")]
+            "SELECT r.*, o.name AS org_name, o.country FROM resources r JOIN orgs o ON o.id=r.org_id "
+            "WHERE o.verified=1 AND r.active=1 AND r.kind IN ('boat','food_packs') AND r.capacity > r.capacity_used")]
     plan = []
     for p in (p for p in points if p["level"] == "high"):
         for kind in ("boat", "food_packs"):
-            near = sorted((r for r in res if r["kind"] == kind),
+            near = sorted((r for r in res if r["kind"] == kind and (r["country"] or "").upper() == p["country"]),
                           key=lambda r: geo.km(p["lat"], p["lng"], r["lat"], r["lng"]))[:2]
             for r in near:
                 plan.append({"point": p["name"], "kind": kind, "org": r["org_name"],

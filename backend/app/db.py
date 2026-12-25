@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS assignments (
 CREATE UNIQUE INDEX IF NOT EXISTS one_team_per_need ON assignments(need_id)
   WHERE status IN ('accepted','done');
 CREATE TABLE IF NOT EXISTS area_reports (
-  id INTEGER PRIMARY KEY, created_at REAL, lat REAL, lng REAL, place TEXT, kind TEXT, note TEXT,
+  id INTEGER PRIMARY KEY, created_at REAL, lat REAL, lng REAL, place TEXT, country TEXT, kind TEXT, note TEXT,
   reporter TEXT, confirmed INTEGER DEFAULT 0, scenario TEXT);
 CREATE TABLE IF NOT EXISTS translations (lang TEXT, src TEXT, dst TEXT, PRIMARY KEY (lang, src));
 CREATE TABLE IF NOT EXISTS events (
@@ -57,6 +57,8 @@ def db():
 def init():
     with db() as c:
         c.executescript(SCHEMA)
+        if "country" not in [r["name"] for r in c.execute("PRAGMA table_info(area_reports)")]:
+            c.execute("ALTER TABLE area_reports ADD COLUMN country TEXT")  # databases made before 25 Dec
 
 
 def event(c, need_id, actor, type_, detail=""):

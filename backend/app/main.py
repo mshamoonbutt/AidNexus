@@ -11,6 +11,7 @@ from pathlib import Path
 import httpx
 from fastapi import (BackgroundTasks, Depends, FastAPI, Form, Header, HTTPException, Request,
                      Response, UploadFile)
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, StringConstraints
@@ -190,9 +191,10 @@ def missions(org_id: int):
 
 
 @app.get("/api/brief", dependencies=[Depends(staff)])
-def brief():
+def brief(country: str = ""):
     """AI situation summary of open requests for the authority map. It informs; staff decide."""
-    rows = [r for r in needs_rows() if r["status"] not in ("delivered", "rejected")][:60]
+    rows = [r for r in needs_rows() if r["status"] not in ("delivered", "rejected")
+            and country in ("", r["country"])][:60]
     if not rows:
         return {"headline": "No open requests.", "priorities": []}
     try:
@@ -260,7 +262,7 @@ def zones():
 
 
 @app.get("/api/risk")
-def risk(country: str = "PK", on: date | None = None):
+def risk(country: str = "", on: date | None = None):
     try:
         points = forecast.risk(country, on)
     except httpx.HTTPError as e:
@@ -312,6 +314,21 @@ async def create_need(background: BackgroundTasks, lat: float | None = Form(None
     return {"id": need_id, "track": track}
 
 
+@app.post("/api/transcribe")
+async def transcribe(files: list[UploadFile], lang: str = Form("", max_length=40),
+                     zone: str = Form("", pattern=r"^[A-Za-z0-9_+/\-]{0,40}$")):
+    """A voice note written out for the person to check before sending. The recording is not kept."""
+    if len(files) != 1 or not (files[0].content_type or "").startswith("audio/"):
+        raise HTTPException(400, "send one voice note")
+    voice, = await read_uploads(files)
+    try:
+        return {"text": await run_in_threadpool(understand_mod.transcribe, voice, lang, zone)}
+    except Exception:  # the voice note itself is still sent with the request
+        raise HTTPException(502, "could not write out the voice note")
+    finally:
+        Path(voice[0]).unlink(missing_ok=True)
+
+
 # ---- areas with no signal ----------------------------------------------------------------
 
 AREA_KINDS = ("cut_off", "flooded", "damaged", "other")
@@ -333,10 +350,11 @@ def mark_area(kind: str = Form(), reporter: str = Form("onsite"), note: str = Fo
         lat, lng = spot
     if not (-90 <= lat <= 90 and -180 <= lng <= 180):
         raise HTTPException(400, "bad coordinates")
+    area, country = geo.place(lat, lng)
     with db() as c:
         rid = c.execute(
-            "INSERT INTO area_reports (created_at, lat, lng, place, kind, note, reporter) VALUES (?,?,?,?,?,?,?)",
-            (time.time(), round(lat, 3), round(lng, 3), geo.place(lat, lng)[0], kind, note.strip()[:300],
+            "INSERT INTO area_reports (created_at, lat, lng, place, country, kind, note, reporter) VALUES (?,?,?,?,?,?,?,?)",
+            (time.time(), round(lat, 3), round(lng, 3), area, country, kind, note.strip()[:300],
              reporter)).lastrowid
     return {"id": rid}
 
@@ -380,17 +398,20 @@ def silent():
             lat = sum(pt[1] for pt in ring[:-1]) / (len(ring) - 1)
             lng = sum(pt[0] for pt in ring[:-1]) / (len(ring) - 1)
             out.append({"name": f["properties"]["name"], "lat": lat, "lng": lng,
-                        "why": f"reported {f['properties']['type']} area ({f['properties']['source']}), no requests received"})
+                        "country": f["properties"]["country"],
+                        "why": f"reported {f['properties']['type']} area, {f['properties']['when']} "
+                               f"({f['properties']['source']}), no requests received"})
     for e in geo.live_events():
         if not any(geo.km(e["lat"], e["lng"], p["lat"], p["lng"]) <= e["radius_km"] for p in pins):
             out.append({"name": e["name"], "lat": e["lat"], "lng": e["lng"],
+                        "country": geo.place(e["lat"], e["lng"])[1],
                         "why": f"live {e['alert'].lower()} alert, no requests received"})
     seen = []
     for a in area_rows():
         if a["requests_nearby"] or any(geo.km(a["lat"], a["lng"], s["lat"], s["lng"]) <= NEAR_KM for s in seen):
             continue
         seen.append(a)
-        out.append({"name": a["place"], "lat": a["lat"], "lng": a["lng"],
+        out.append({"name": a["place"], "lat": a["lat"], "lng": a["lng"], "country": a["country"],
                     "why": f"marked {a['kind'].replace('_', ' ')} by {a['reports']} "
                            f"{'person' if a['reports'] == 1 else 'people'}, no requests received"})
     return out
@@ -440,8 +461,8 @@ def track_need(track: str):
     else:
         message = "We could not confirm this request. Contact local services if you are in danger."
         if "outside disaster relief" in (n["verification"] or ""):
-            message = ("AidNexus is for disasters and emergencies. We cannot help with medicines, bills or money. "
-                       "Please ask a hospital or a local welfare office.")
+            message = ("We cannot give money or pay bills. Teams bring help in person: rescue, food, shelter, medicines or a ride. "
+                       "If you need one of these, send a new request.")
     return {"id": n["id"], "status": status, "waiting": waiting, "message": message,
             "summary": n["summary_en"], "area": n["district"]}
 
