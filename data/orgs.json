@@ -938,6 +938,10 @@
    {
     "kind": "medical_team",
     "capacity": 4
+   },
+   {
+    "kind": "vehicle",
+    "capacity": 10
    }
   ]
  }
